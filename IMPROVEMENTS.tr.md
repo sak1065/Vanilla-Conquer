@@ -145,6 +145,15 @@ Language=Turkish       ; English (varsayılan, oyun verisinden) veya Turkish
   yazıyordu. Böyle bir metin artık yalnızca boşaltılır. Bu, `strtrim` kullanan INI ve satır
   okuma kodunu da korur.
 
+## macOS uygulaması
+
+`tools/macos/make_app.sh`, `build-app/VanillaRA.app` uygulamasını oluşturur: Homebrew'un SDL3
+ve OpenAL (openal-soft) kütüphaneleriyle bir Release derlemesi. Kütüphaneler ve simge
+uygulamanın içindedir, bu yüzden uygulama derleme klasörü olmadan çalışır. `--install` ile
+uygulama `~/Applications` klasörüne de kopyalanır. Betik için Xcode komut satırı araçları,
+CMake ve `brew install sdl3 openal-soft` gerekir. Uygulama yalnızca derlendiği Mac için
+imzalanır.
+
 ## Geliştirme araçları
 
 Bunlar yalnızca `-DVC_DEV_TOOLS` ile derlenir ve ortam değişkenleriyle kontrol edilir:

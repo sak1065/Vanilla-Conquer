@@ -142,6 +142,14 @@ Language=Turkish       ; English (default, from the game data) or Turkish
   Such a string now just becomes empty. This also protects the INI and line-reading code,
   which use `strtrim` too.
 
+## macOS app
+
+`tools/macos/make_app.sh` builds `build-app/VanillaRA.app`: a Release build with SDL3 and
+OpenAL (openal-soft) from Homebrew. The libraries and the icon are inside the app, so it runs
+without the build folder. With `--install` the app is also copied to `~/Applications`. The
+script needs the Xcode command line tools, CMake, and `brew install sdl3 openal-soft`. The app
+is signed only for the Mac it was built on.
+
 ## Development aids
 
 These are compiled only with `-DVC_DEV_TOOLS`, and are controlled by environment variables:
