@@ -440,6 +440,10 @@ public:
 
     virtual void Draw_It(int x, int y, WindowNumberType window) const;
     virtual void Draw_Pips(int x, int y, WindowNumberType window) const;
+    bool Can_Attack_Move(void) const;
+    bool Is_Health_Bar_Visible(void) const;
+    bool Is_Pips_Visible(void) const;
+    bool Has_Overhead_Graphics(void) const;
     virtual void Hidden(void);
     virtual bool Mark(MarkType mark = MARK_CHANGE);
     virtual int Exit_Object(TechnoClass*);

@@ -83,6 +83,8 @@ char const* const OptionsClass::HotkeyName = "WinHotkeys";
  * HISTORY:                                                                                    *
  *   07/21/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+KeyNumType OptionsClass::KeyAttackMove = KN_Z;
+
 OptionsClass::OptionsClass(void)
     : GameSpeed(3)
     , ScrollRate(3)
@@ -624,6 +626,7 @@ void OptionsClass::Load_Settings(void)
     KeyScrollDown = (KeyNumType)ini.Get_Int(HotkeyName, "KeyScrollDown", KeyScrollDown);
     KeyQueueMove1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyQueueMove1", KeyQueueMove1);
     KeyQueueMove2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyQueueMove2", KeyQueueMove2);
+    KeyAttackMove = (KeyNumType)ini.Get_Int(HotkeyName, "KeyAttackMove", KeyAttackMove);
     KeyTeam1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam1", KeyTeam1);
     KeyTeam2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam2", KeyTeam2);
     KeyTeam3 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyTeam3", KeyTeam3);
@@ -674,6 +677,7 @@ void OptionsClass::Load_Settings(void)
     KeyScrollDown = (KeyNumType)(KeyScrollDown & ~WWKEY_VK_BIT);
     KeyQueueMove1 = (KeyNumType)(KeyQueueMove1 & ~WWKEY_VK_BIT);
     KeyQueueMove2 = (KeyNumType)(KeyQueueMove2 & ~WWKEY_VK_BIT);
+    KeyAttackMove = (KeyNumType)(KeyAttackMove & ~WWKEY_VK_BIT);
     KeyTeam1 = (KeyNumType)(KeyTeam1 & ~WWKEY_VK_BIT);
     KeyTeam2 = (KeyNumType)(KeyTeam2 & ~WWKEY_VK_BIT);
     KeyTeam3 = (KeyNumType)(KeyTeam3 & ~WWKEY_VK_BIT);
@@ -782,6 +786,7 @@ void OptionsClass::Save_Settings(void)
     ini.Put_Int(HotkeyName, "KeyScrollDown", KeyScrollDown);
     ini.Put_Int(HotkeyName, "KeyQueueMove1", KeyQueueMove1);
     ini.Put_Int(HotkeyName, "KeyQueueMove2", KeyQueueMove2);
+    ini.Put_Int(HotkeyName, "KeyAttackMove", KeyAttackMove);
     ini.Put_Int(HotkeyName, "KeyTeam1", KeyTeam1);
     ini.Put_Int(HotkeyName, "KeyTeam2", KeyTeam2);
     ini.Put_Int(HotkeyName, "KeyTeam3", KeyTeam3);

@@ -456,6 +456,95 @@ EventClass::EventClass(EventType type, void* ptr, unsigned int size)
  * HISTORY:                                                                                    *
  *   12/27/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+/***********************************************************************************************
+ * Is_Valid_Production -- Checks a production request from an event.                          *
+ *                                                                                             *
+ *    The type and ID of a production event come from the network, so they must name a real   *
+ *    object type before they are used to look one up.                                         *
+ *                                                                                             *
+ * INPUT:   type  -- The RTTI type of the object to produce.                                   *
+ *                                                                                             *
+ *          id    -- The type ID of the object to produce.                                     *
+ *                                                                                             *
+ * OUTPUT:  bool; Do the type and ID name an object type that exists?                         *
+ *=============================================================================================*/
+static bool Is_Valid_Production(RTTIType type, int id)
+{
+    if (id < 0) {
+        return (false);
+    }
+
+    switch (type) {
+    case RTTI_UNITTYPE:
+    case RTTI_UNIT:
+        return (id < UnitTypes.Count());
+
+    case RTTI_VESSELTYPE:
+    case RTTI_VESSEL:
+        return (id < VesselTypes.Count());
+
+    case RTTI_BUILDINGTYPE:
+    case RTTI_BUILDING:
+        return (id < BuildingTypes.Count());
+
+    case RTTI_INFANTRYTYPE:
+    case RTTI_INFANTRY:
+        return (id < InfantryTypes.Count());
+
+    case RTTI_AIRCRAFTTYPE:
+    case RTTI_AIRCRAFT:
+        return (id < AircraftTypes.Count());
+
+    default:
+        break;
+    }
+    return (false);
+}
+
+/***********************************************************************************************
+ * Is_Valid_Mission_Target -- Checks a target given in a mission event.                       *
+ *                                                                                             *
+ *    A target of an object kind whose ID doesn't name an object would be considered legal by  *
+ *    Target_Legal and later dereferenced as a NULL object, so such targets are refused.       *
+ *                                                                                             *
+ * INPUT:   target   -- The target from the event.                                             *
+ *                                                                                             *
+ * OUTPUT:  bool; Can the target be given to an object?                                        *
+ *=============================================================================================*/
+static bool Is_Valid_Mission_Target(xTargetClass const& target)
+{
+    if (!target.Is_Valid()) {
+        return (true);
+    }
+
+    if (Is_Target_Object(target.As_TARGET()) && target.As_Object(false) == NULL) {
+        return (false);
+    }
+    return (true);
+}
+
+/***********************************************************************************************
+ * Can_House_Command -- Checks whether the house of an event may command an object.           *
+ *                                                                                             *
+ *    In a multiplayer game a player may only command their own objects, and objects of       *
+ *    computer houses that the scenario hands to the players (PlayerControl). The player      *
+ *    control flag is only trusted for houses that aren't human, because each machine sets it *
+ *    for its own player only, so for human houses it differs between machines.               *
+ *                                                                                             *
+ * INPUT:   techno   -- The object the event wants to command.                                 *
+ *                                                                                             *
+ *          house    -- The house that sent the event.                                         *
+ *                                                                                             *
+ * OUTPUT:  bool; May the house command this object?                                          *
+ *=============================================================================================*/
+static bool Can_House_Command(TechnoClass const* techno, HousesType house)
+{
+    if (Session.Type == GAME_NORMAL || techno->Owner() == house) {
+        return (true);
+    }
+    return (!techno->House->IsHuman && techno->House->IsPlayerControl);
+}
+
 void EventClass::Execute(void)
 {
     TechnoClass* techno;
@@ -470,6 +559,14 @@ void EventClass::Execute(void)
         printf("(%d) Executing %s ID:%d Frame:%d ", ::Frame, EventNames[Type], ID, Frame);
     }
 
+    /*
+    **	The house ID comes from the network. Every event is sent with the house of its player,
+    **	so ignore an event that names a house that doesn't exist, since many events act on it.
+    */
+    if (ID >= HOUSE_COUNT || HouseClass::As_Pointer(HousesType(ID)) == NULL) {
+        return;
+    }
+
     switch (Type) {
 
     /*
@@ -477,7 +574,8 @@ void EventClass::Execute(void)
     */
     case ARCHIVE:
         techno = Data.NavCom.Whom.As_Techno();
-        if (techno && techno->IsActive) {
+        if (techno && techno->IsActive && Can_House_Command(techno, HousesType(ID))
+            && Is_Valid_Mission_Target(Data.NavCom.Where)) {
             techno->ArchiveTarget = Data.NavCom.Where.As_TARGET();
         }
         break;
@@ -596,7 +694,18 @@ void EventClass::Execute(void)
     **	what factory to use.
     */
     case PRODUCE:
+        if (!Is_Valid_Production(Data.Specific.Type, Data.Specific.ID)) {
+            break;
+        }
         Houses.Raw_Ptr(ID)->Begin_Production(Data.Specific.Type, Data.Specific.ID);
+
+        /*
+        **	Let the local production queue know that its start request has been processed.
+        **	This only affects the user interface, not the game state.
+        */
+        if (Houses.Raw_Ptr(ID) == PlayerPtr) {
+            SidebarClass::ProductionQueue.Production_Event(Data.Specific.Type);
+        }
         break;
 
     /*
@@ -631,16 +740,9 @@ void EventClass::Execute(void)
     **	and NavCom to the values specified.
     */
     case MEGAMISSION_F:
-        techno = Data.MegaMission_F.Whom.As_Techno();
-        if (techno && techno->IsActive && techno->Is_Foot()) {
-            ((FootClass*)techno)->IsFormationMove = true;
-            ((FootClass*)techno)->FormationSpeed = Data.MegaMission_F.Speed;
-            ((FootClass*)techno)->FormationMaxSpeed = Data.MegaMission_F.MaxSpeed;
-            FormMove = true;
-            FormSpeed = Data.MegaMission_F.Speed;
-            FormMaxSpeed = Data.MegaMission_F.MaxSpeed;
-            formation = true;
-        }
+        /*
+        **	The formation values are applied below, once the mission has been checked.
+        */
         // Fall thru to next case...
 
     case MEGAMISSION:
@@ -650,7 +752,38 @@ void EventClass::Execute(void)
                    Data.MegaMission.Target.As_TARGET(),
                    Data.MegaMission.Destination.As_TARGET());
         }
+        /*
+        **	The mission and targets come from the network. Refuse missions that don't exist
+        **	and object targets that don't name an object.
+        */
+        if (Data.MegaMission.Mission < MISSION_NONE || Data.MegaMission.Mission >= MISSION_COUNT
+            || !Is_Valid_Mission_Target(Data.MegaMission.Target)
+            || !Is_Valid_Mission_Target(Data.MegaMission.Destination)) {
+            break;
+        }
+
         techno = Data.MegaMission.Whom.As_Techno();
+
+        if (techno != NULL && !Can_House_Command(techno, HousesType(ID))) {
+            break;
+        }
+
+        /*
+        **	A formation move also sets the formation speed of the object. A speed that isn't a
+        **	real speed type would index past the speed tables, so such a move is handled as a
+        **	normal move.
+        */
+        if (Type == MEGAMISSION_F && techno != NULL && techno->IsActive && techno->Is_Foot()
+            && Data.MegaMission_F.Speed >= SPEED_FIRST && Data.MegaMission_F.Speed < SPEED_COUNT) {
+            ((FootClass*)techno)->IsFormationMove = true;
+            ((FootClass*)techno)->FormationSpeed = Data.MegaMission_F.Speed;
+            ((FootClass*)techno)->FormationMaxSpeed = Data.MegaMission_F.MaxSpeed;
+            FormMove = true;
+            FormSpeed = Data.MegaMission_F.Speed;
+            FormMaxSpeed = Data.MegaMission_F.MaxSpeed;
+            formation = true;
+        }
+
         if (techno != NULL && techno->IsActive && techno->Strength > 0 && !techno->IsInLimbo) {
 
             /*
@@ -728,6 +861,20 @@ void EventClass::Execute(void)
                 techno->Assign_Target(TARGET_NONE);
                 techno->Assign_Destination(Data.MegaMission.Target.As_TARGET());
                 techno->ArchiveTarget = Data.MegaMission.Target.As_TARGET();
+            } else if (Data.MegaMission.Mission == MISSION_ATTACK_MOVE && techno->Is_Foot()) {
+
+                /*
+                **	Attack move remembers the destination in the archive target, so that the
+                **	unit can continue its trip after fighting enemies on the way. Restart the
+                **	mission state in case the unit was already attack moving.
+                */
+                ((FootClass*)techno)->Clear_Navigation_List();
+                techno->Assign_Target(TARGET_NONE);
+                techno->Assign_Destination(Data.MegaMission.Destination.As_TARGET());
+                techno->ArchiveTarget = Data.MegaMission.Destination.As_TARGET();
+                if (techno->Mission == MISSION_ATTACK_MOVE) {
+                    techno->Status = 0;
+                }
             } else if (Data.MegaMission.Mission == MISSION_ENTER && object != NULL
                        && object->What_Am_I() == RTTI_BUILDING && *((BuildingClass*)object) == STRUCT_REFINERY) {
                 techno->Transmit_Message(RADIO_HELLO, (BuildingClass*)object);

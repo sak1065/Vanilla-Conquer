@@ -551,7 +551,7 @@ short const* VesselClass::Overlap_List(bool redraw) const
             rect = Class->DimensionData[shapenum] = Shape_Dimensions(Get_Image_Data(), shapenum);
         }
 
-        if (IsSelected) {
+        if (Has_Overhead_Graphics()) {
             rect = Union(rect, Rect(-32, 32, 64, 64));
         }
 

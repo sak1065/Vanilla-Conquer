@@ -139,6 +139,12 @@ public:
     KeyNumType KeyScrollDown;
     KeyNumType KeyQueueMove1;
     KeyNumType KeyQueueMove2;
+
+    /*
+    **	Hold this key while giving a move order to attack move instead. It is static so that it
+    **	doesn't change the layout of the options that are stored in multiplayer save games.
+    */
+    static KeyNumType KeyAttackMove;
     KeyNumType KeyTeam1;
     KeyNumType KeyTeam2;
     KeyNumType KeyTeam3;

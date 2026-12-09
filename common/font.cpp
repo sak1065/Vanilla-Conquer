@@ -133,6 +133,11 @@ void* Set_Font(void const* fontptr)
  *=========================================================================*/
 int Char_Pixel_Width(char chr)
 {
+    // A code past the font's tables has no glyph, and Buffer_Print skips it.
+    if (FontPtr != nullptr && (unsigned char)chr > *((unsigned char const*)FontPtr + FONTCHARCOUNT)) {
+        return 0;
+    }
+
     int width = (unsigned char)*(FontWidthBlockPtr + (unsigned char)chr) + FontXSpacing;
 
     return (width);
@@ -370,6 +375,11 @@ int Buffer_Print(void* thisptr, const char* string, int x, int y, int fground, i
                     dst = ydisplace * pitch + offset + x;
                     offset += ydisplace * pitch;
                     fntbottom += ydisplace;
+                }
+
+                // A code past the font's tables has no glyph: skip it rather than read past the font
+                if (char_num > fntheader->CharCount) {
+                    continue;
                 }
 
                 // Move to the start of the next char

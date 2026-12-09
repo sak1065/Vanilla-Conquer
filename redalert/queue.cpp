@@ -177,9 +177,9 @@ static void Stop_Game(void);
 static int Build_Send_Packet(void* buf, int bufsize, int frame_delay, int num_cmds, int cap);
 static int Add_Uncompressed_Events(void* buf, int bufsize, int frame_delay, int size, int cap);
 static int Add_Compressed_Events(void* buf, int bufsize, int frame_delay, int size, int cap);
-static int Breakup_Receive_Packet(void* buf, int bufsize);
-static int Extract_Uncompressed_Events(void* buf, int bufsize);
-static int Extract_Compressed_Events(void* buf, int bufsize);
+static int Breakup_Receive_Packet(void* buf, int bufsize, int conn_id);
+static int Extract_Uncompressed_Events(void* buf, int bufsize, int conn_id);
+static int Extract_Compressed_Events(void* buf, int bufsize, int conn_id);
 
 //...........................................................................
 // DoList management:
@@ -1779,6 +1779,14 @@ static RetcodeType Process_Receive_Packet(ConnManClass* net,
     event = (EventClass*)multi_packet_buf;
 
     //------------------------------------------------------------------------
+    //	Ignore a packet that doesn't start with a known event; its type is
+    //	used to index the event tables.
+    //------------------------------------------------------------------------
+    if (event->Type >= EventClass::LAST_EVENT) {
+        return (RC_NORMAL);
+    }
+
+    //------------------------------------------------------------------------
     //	Get the index of the sender
     //------------------------------------------------------------------------
     index = net->Connection_Index(id);
@@ -1851,7 +1859,7 @@ static RetcodeType Process_Receive_Packet(ConnManClass* net,
         // Break up the packet into its component events.  A returned packet
         // count of -1 indicates a fatal queue-full error.
         //.....................................................................
-        i = Breakup_Receive_Packet(multi_packet_buf, packetlen);
+        i = Breakup_Receive_Packet(multi_packet_buf, packetlen, id);
         if (i == -1) {
             return (RC_DOLIST_FULL);
         }
@@ -2797,7 +2805,7 @@ static int Add_Compressed_Events(void* buf, int bufsize, int frame_delay, int si
  * HISTORY:                                                                *
  *   11/21/1995 BRR : Created.                                             *
  *=========================================================================*/
-static int Breakup_Receive_Packet(void* buf, int bufsize)
+static int Breakup_Receive_Packet(void* buf, int bufsize, int conn_id)
 {
     int count = 0;
 
@@ -2806,11 +2814,11 @@ static int Breakup_Receive_Packet(void* buf, int bufsize)
     */
     switch (Session.CommProtocol) {
     case (COMM_PROTOCOL_SINGLE_NO_COMP):
-        count = Extract_Uncompressed_Events(buf, bufsize);
+        count = Extract_Uncompressed_Events(buf, bufsize, conn_id);
         break;
 
     default:
-        count = Extract_Compressed_Events(buf, bufsize);
+        count = Extract_Compressed_Events(buf, bufsize, conn_id);
         break;
     }
 
@@ -2834,7 +2842,7 @@ static int Breakup_Receive_Packet(void* buf, int bufsize)
  * HISTORY:                                                                *
  *   11/21/1995 DRD : Created.                                             *
  *=========================================================================*/
-static int Extract_Uncompressed_Events(void* buf, int bufsize)
+static int Extract_Uncompressed_Events(void* buf, int bufsize, int conn_id)
 {
     int count = 0;
     int pos = 0;
@@ -2844,11 +2852,19 @@ static int Extract_Uncompressed_Events(void* buf, int bufsize)
     //------------------------------------------------------------------------
     // Loop until there are no more events in the packet
     //------------------------------------------------------------------------
-    while (leftover >= sizeof(EventClass)) {
+    while (leftover >= (int)sizeof(EventClass)) {
 
         Keyboard->Check();
 
         event = (EventClass*)(((char*)buf) + pos);
+
+        //.....................................................................
+        // Stop at an unknown event type; the rest of the packet can't be
+        // parsed.
+        //.....................................................................
+        if (event->Type >= EventClass::LAST_EVENT) {
+            break;
+        }
 
         //.....................................................................
         // add event to the DoList, only if it's not a FRAMESYNC
@@ -2858,25 +2874,43 @@ static int Extract_Uncompressed_Events(void* buf, int bufsize)
             event->IsExecuted = 0;
 
             //..................................................................
-            // Special processing for variable-sized events
+            // A player only sends events for its own house, which is also the
+            // ID of its connection. Events claiming to come from another house
+            // are counted, so that the command counts still match, but they are
+            // never executed.
+            //..................................................................
+            bool forged = (event->ID != conn_id);
+
+            //..................................................................
+            // Special processing for variable-sized events. The data follows
+            // the event, and its size must fit in the rest of the packet.
             //..................................................................
             if (event->Type == EventClass::ADDPLAYER) {
-                event->Data.Variable.Pointer = new char[event->Data.Variable.Size];
-                memcpy(event->Data.Variable.Pointer, ((char*)buf) + sizeof(EventClass), event->Data.Variable.Size);
-
-                pos += event->Data.Variable.Size;
-                leftover -= event->Data.Variable.Size;
-            }
-
-            if (!DoList.Add(*event)) {
-                if (event->Type == EventClass::ADDPLAYER) {
-                    delete[] static_cast<char*>(event->Data.Variable.Pointer);
+                unsigned size = event->Data.Variable.Size;
+                if (size > (unsigned)(leftover - (int)sizeof(EventClass))) {
+                    break;
                 }
-                return (-1);
+                event->Data.Variable.Pointer = NULL;
+                if (!forged) {
+                    event->Data.Variable.Pointer = new char[size];
+                    memcpy(event->Data.Variable.Pointer, ((char*)buf) + pos + sizeof(EventClass), size);
+                }
+
+                pos += size;
+                leftover -= size;
             }
+
+            if (!forged) {
+                if (!DoList.Add(*event)) {
+                    if (event->Type == EventClass::ADDPLAYER) {
+                        delete[] static_cast<char*>(event->Data.Variable.Pointer);
+                    }
+                    return (-1);
+                }
 #ifdef MIRROR_QUEUE
-            MirrorList.Add(*event);
+                MirrorList.Add(*event);
 #endif
+            }
 
             //..................................................................
             // Keep count of how many events we add to the queue
@@ -2911,7 +2945,7 @@ static int Extract_Uncompressed_Events(void* buf, int bufsize)
  * HISTORY:                                                                *
  *   11/21/1995 DRD : Created.                                             *
  *=========================================================================*/
-static int Extract_Compressed_Events(void* buf, int bufsize)
+static int Extract_Compressed_Events(void* buf, int bufsize, int conn_id)
 {
     int pos = 0;                // current buffer parsing position
     int leftover = bufsize;     // # bytes left to process
@@ -2933,6 +2967,38 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
     while (leftover >= (datasize + (int)sizeof(EventClass::EventType))) {
 
         Keyboard->Check();
+
+        //.....................................................................
+        // Stop at an unknown event type; the rest of the packet can't be
+        // parsed.
+        //.....................................................................
+        if (event->Type >= EventClass::LAST_EVENT) {
+            break;
+        }
+
+        //.....................................................................
+        // A FRAMESYNC is always sent in a packet of its own, which is never
+        // broken up, so one in here ends the packet.
+        //.....................................................................
+        if (event->Type == EventClass::FRAMESYNC) {
+            break;
+        }
+
+        //.....................................................................
+        // The whole event must be in the packet. The size checked by the loop
+        // belongs to the previous event, so check the size of this one: a
+        // FRAMEINFO carries the full event header and a MEGAMISSION a unit
+        // count, the other events only their type before their data.
+        //.....................................................................
+        int needed = (int)sizeof(EventClass::EventType) + EventClass::EventLength[event->Type];
+        if (event->Type == EventClass::FRAMEINFO) {
+            needed = (int)offsetof(EventClass, Data) + EventClass::EventLength[event->Type];
+        } else if (event->Type == EventClass::MEGAMISSION) {
+            needed += (int)sizeof(numunits);
+        }
+        if (leftover < needed) {
+            break;
+        }
 
         //.....................................................................
         // add event to the DoList, only if it's not a FRAMESYNC
@@ -2978,6 +3044,22 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
 
                 memcpy(&eventdata.Data.Variable.Size, ((char*)buf) + pos + sizeof(EventClass::EventType), datasize);
 
+                //...............................................................
+                // The data follows the event, and its size must fit in the rest
+                // of the packet.
+                //...............................................................
+                if (eventdata.Data.Variable.Size
+                    > (unsigned)(leftover - datasize - (int)sizeof(EventClass::EventType))) {
+                    return (count);
+                }
+
+                eventdata.Data.Variable.Pointer = NULL;
+                if (eventdata.ID != conn_id) {
+                    pos += eventdata.Data.Variable.Size;
+                    leftover -= eventdata.Data.Variable.Size;
+                    break;
+                }
+
                 eventdata.Data.Variable.Pointer = new char[eventdata.Data.Variable.Size];
                 memcpy(eventdata.Data.Variable.Pointer,
                        ((char*)buf) + pos + sizeof(EventClass::EventType) + datasize,
@@ -3000,18 +3082,27 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
 
                         Keyboard->Check();
 
-                        if (!DoList.Add(eventdata)) {
-                            return (-1);
-                        }
+                        if (eventdata.ID == conn_id) {
+                            if (!DoList.Add(eventdata)) {
+                                return (-1);
+                            }
 #ifdef MIRROR_QUEUE
-                        MirrorList.Add(eventdata);
+                            MirrorList.Add(eventdata);
 #endif
+                        }
 
                         //......................................................
                         // Keep count of how many events we add to the queue
                         //......................................................
                         count++;
                         numunits--;
+
+                        //......................................................
+                        // Every further unit must fit in the rest of the packet
+                        //......................................................
+                        if (leftover < datasize) {
+                            return (count);
+                        }
                         memcpy(&eventdata.Data.MegaMission.Whom, ((char*)buf) + pos, datasize);
 
                         //......................................................
@@ -3033,15 +3124,23 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
                 break;
             }
 
-            if (!DoList.Add(eventdata)) {
-                if (eventdata.Type == EventClass::ADDPLAYER) {
-                    delete[] static_cast<char*>(eventdata.Data.Variable.Pointer);
+            //..................................................................
+            // A player only sends events for its own house, which is also the
+            // ID of its connection. Events claiming to come from another house
+            // are counted, so that the command counts still match, but they are
+            // never executed.
+            //..................................................................
+            if (eventdata.ID == conn_id) {
+                if (!DoList.Add(eventdata)) {
+                    if (eventdata.Type == EventClass::ADDPLAYER) {
+                        delete[] static_cast<char*>(eventdata.Data.Variable.Pointer);
+                    }
+                    return (-1);
                 }
-                return (-1);
-            }
 #ifdef MIRROR_QUEUE
-            MirrorList.Add(eventdata);
+                MirrorList.Add(eventdata);
 #endif
+            }
 
             //..................................................................
             // Keep count of how many events we add to the queue
@@ -3051,8 +3150,11 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
             pos += (datasize + sizeof(EventClass::EventType));
             leftover -= (datasize + sizeof(EventClass::EventType));
 
-            if (leftover) {
+            if (leftover > 0) {
                 event = (EventClass*)(((char*)buf) + pos);
+                if (event->Type >= EventClass::LAST_EVENT) {
+                    break;
+                }
                 datasize = EventClass::EventLength[event->Type];
                 if (event->Type == EventClass::MEGAMISSION) {
                     datasize += sizeof(numunits);

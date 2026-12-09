@@ -83,6 +83,7 @@ set(REDALERT_SRC
     menus.cpp
     miscasm.cpp
     mission.cpp
+    missiontext.cpp
     monoc.cpp
     mouse.cpp
     mplayer.cpp
@@ -238,8 +239,19 @@ if(BUILD_VANILLARA)
         )
     endif()
 
+    # Translations of the mission texts, see missiontext.cpp.
+    set(VANILLARA_LANG ${CMAKE_CURRENT_SOURCE_DIR}/lang/mission_tr.ini ${CMAKE_CURRENT_SOURCE_DIR}/lang/tutorial_tr.ini)
+
     # A target must include the icon for the custom command to run.
-    add_executable(VanillaRA ${REDALERT_SRC} ${REDALERT_NET_SRC} ${REDALERT_HEADERS} ${VANILLARA_RC} ${VANILLARA_ICON})
+    add_executable(VanillaRA ${REDALERT_SRC} ${REDALERT_NET_SRC} ${REDALERT_HEADERS} ${VANILLARA_RC} ${VANILLARA_ICON} ${VANILLARA_LANG})
+
+    if(MAKE_BUNDLE)
+        set_source_files_properties(${VANILLARA_LANG} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/lang)
+    else()
+        add_custom_command(TARGET VanillaRA POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:VanillaRA>/lang
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${VANILLARA_LANG} $<TARGET_FILE_DIR:VanillaRA>/lang)
+    endif()
 
     if(MAKE_BUNDLE)
         set_source_files_properties(${VANILLARA_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)

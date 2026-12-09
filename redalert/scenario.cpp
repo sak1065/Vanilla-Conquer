@@ -60,6 +60,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "missiontext.h"
 #include "msgbox.h"
 #include "textbtn.h"
 #include "factory.h"
@@ -391,7 +392,16 @@ bool Start_Scenario(char* name, bool briefing)
     if (Scen.BriefMovie != VQ_NONE) {
         sprintf(buffer, "%s.VQA", VQName[Scen.BriefMovie]);
     }
-    if (Session.Type == GAME_NORMAL && (Scen.BriefMovie == VQ_NONE || !CCFileClass(buffer).Is_Available())) {
+    bool show_briefing = Scen.BriefMovie == VQ_NONE || !CCFileClass(buffer).Is_Available();
+#ifdef VC_DEV_TOOLS
+    /*
+    **	Development aid: always show the briefing text when VC_SHOW_BRIEFING is set.
+    */
+    if (getenv("VC_SHOW_BRIEFING") != NULL) {
+        show_briefing = true;
+    }
+#endif
+    if (Session.Type == GAME_NORMAL && show_briefing) {
         /*
         ** Make sure the mouse is visible before showing the restatement.
         */
@@ -602,12 +612,27 @@ void Fill_In_Data(void)
     **	Since the sidebar starts up activated, adjust the home start position so that
     **	the right edge of the map will still be visible.
     */
+    /*
+    **	With the wide view the size of the tactical view depends on the map size.
+    */
+    if (Wide_View_Enabled()) {
+        Map.Set_Screen_Layout();
+    }
+
     if (!Debug_Map && !Options.ToggleSidebar) {
         Map.SidebarClass::Activate(1);
         //		if (Session.Type == GAME_NORMAL) {
         Scen.Views[0] = Scen.Views[1] = Scen.Views[2] = Scen.Views[3] = Scen.Waypoint[WAYPT_HOME];
-        Map.Set_Tactical_Position(
-            Cell_Coord((Scen.Waypoint[WAYPT_HOME] - (MAP_CELL_W * 4 * RESFACTOR)) - (5 * RESFACTOR)));
+        if (Wide_View_Enabled()) {
+            /*
+            **	The offsets below center the home cell in a 640x400 view; center it in
+            **	whatever size the view has now.
+            */
+            Map.Center_Map(Cell_Coord(Scen.Waypoint[WAYPT_HOME]));
+        } else {
+            Map.Set_Tactical_Position(
+                Cell_Coord((Scen.Waypoint[WAYPT_HOME] - (MAP_CELL_W * 4 * RESFACTOR)) - (5 * RESFACTOR)));
+        }
         //		}
     }
 
@@ -920,6 +945,7 @@ void Do_Win(void)
     if (Session.Type != GAME_NORMAL) {
         if (!Session.Play) {
             Session.GamesPlayed++;
+            Set_Play_Screen(false);
             Multi_Score_Presentation();
             Session.CurGame++;
             if (Session.CurGame >= MAX_MULTI_GAMES) {
@@ -932,6 +958,7 @@ void Do_Win(void)
     }
 
     Hide_Mouse();
+    Set_Play_Screen(false);
     VisiblePage.Clear();
     Show_Mouse();
     Play_Movie(Scen.WinMovie);
@@ -1120,6 +1147,7 @@ void Do_Win(void)
 
     //	PlayerPtr->NukePieces = nukes;
 
+    Set_Play_Screen(true);
     Map.Render();
     GamePalette.Set(FADE_PALETTE_FAST, Call_Back);
     //	Fade_Palette_To(GamePalette, FADE_PALETTE_FAST, Call_Back);
@@ -1187,6 +1215,7 @@ void Do_Lose(void)
     if (Session.Type != GAME_NORMAL) {
         if (!Session.Play) {
             Session.GamesPlayed++;
+            Set_Play_Screen(false);
             Multi_Score_Presentation();
             Session.CurGame++;
             if (Session.CurGame >= MAX_MULTI_GAMES) {
@@ -1199,6 +1228,7 @@ void Do_Lose(void)
     }
 
     Hide_Mouse();
+    Set_Play_Screen(false);
     VisiblePage.Clear();
     Show_Mouse();
 #ifdef CHEAT_KEYS
@@ -1224,6 +1254,7 @@ void Do_Lose(void)
             Scen.MissionTimer.Start();
         }
 
+        Set_Play_Screen(true);
         Map.Render();
     } else {
         Hide_Mouse();
@@ -1281,6 +1312,7 @@ void Do_Draw(void)
     */
     if (!Session.Play) {
         Session.GamesPlayed++;
+        Set_Play_Screen(false);
         Multi_Score_Presentation();
         Session.CurGame++;
         if (Session.CurGame >= MAX_MULTI_GAMES) {
@@ -2427,6 +2459,11 @@ bool Read_Scenario_INI(char* fname, bool)
     CCFileClass missionIniFile("MISSION.INI");
     mini.Load(missionIniFile);
     mini.Get_TextBlock(fname, Scen.BriefingText, sizeof(Scen.BriefingText));
+
+    /*
+    **	A translated briefing replaces the one from the game data.
+    */
+    Get_Translated_Briefing(fname, Scen.BriefingText, sizeof(Scen.BriefingText));
 
     /*
     **	Read in any briefing text.

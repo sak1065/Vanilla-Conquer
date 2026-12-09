@@ -44,6 +44,7 @@
 #define FONTWIDTHBLOCK  8
 #define FONTDATABLOCK   10
 #define FONTHEIGHTBLOCK 12
+#define FONTCHARCOUNT   17 // number of chars in the font - 1
 
 // defines for font info block
 

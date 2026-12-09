@@ -1398,8 +1398,13 @@ void TeamClass::Calc_Center(TARGET& center, TARGET& close_member) const
     **	If the team is supposed to follow a nearby friendly unit, then the
     **	team's "center" will actually be that unit. Otherwise, calculated the
     **	average center location for the team.
+    **
+    **	The team has no current mission (CurrentMission is -1) while it is forming up or
+    **	regrouping. The original code then read the entry before the mission list (which
+    **	is really the count of active teams of this type) as the mission type.
     */
-    if (Class->MissionList[CurrentMission].Mission == TMISSION_HOUND_DOG) {
+    if (CurrentMission >= 0 && CurrentMission < Class->MissionCount
+        && Class->MissionList[CurrentMission].Mission == TMISSION_HOUND_DOG) {
 
         /*
         **	First pick a member of the team. The closest friendly object to that member

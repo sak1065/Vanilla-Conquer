@@ -77,6 +77,26 @@ PKStraw::PKStraw(CryptControl control, RandomStraw& rnd)
 }
 
 /***********************************************************************************************
+ * PKStraw::~PKStraw -- Detaches this straw segment from the straw chain.                      *
+ *                                                                                             *
+ *    The source straw is linked through the internal Blowfish straw, which the base class     *
+ *    destructor doesn't know about. Without this, the source straw would keep pointing at     *
+ *    this (destroyed) object and call into it from its own destructor.                        *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+PKStraw::~PKStraw(void)
+{
+    Get_From(NULL);
+    BF.ChainFrom = NULL;
+    ChainTo = NULL;
+}
+
+/***********************************************************************************************
  * PKStraw::Get_From -- Chains one straw to another.                                           *
  *                                                                                             *
  *    This routine handles the special case of this straw object in that there is an           *

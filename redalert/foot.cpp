@@ -388,7 +388,8 @@ bool FootClass::Basic_Path(void)
                 **	to a destination just because there is another friendly unit
                 **	occupying the destination location.
                 */
-                if (Mission == MISSION_MOVE && Distance(NavCom) < Rule.CloseEnoughDistance) {
+                if ((Mission == MISSION_MOVE || Mission == MISSION_ATTACK_MOVE)
+                    && Distance(NavCom) < Rule.CloseEnoughDistance) {
                     maxtype = MOVE_DESTROYABLE;
                 }
             }
@@ -981,6 +982,104 @@ void FootClass::Approach_Target(void)
 }
 
 /***********************************************************************************************
+ * FootClass::Mission_Attack_Move -- Moves to a destination, fighting enemies on the way.      *
+ *                                                                                             *
+ *    The destination is kept in ArchiveTarget. While travelling, the unit scans for enemies   *
+ *    near itself (about twice its weapon range). When one is found, the unit stops, closes in *
+ *    and fights it. When the fight is over it resumes the trip. Targets that get too far away *
+ *    are abandoned so that the unit can't be lured away from its path.                        *
+ *                                                                                             *
+ *    The mission state lives in Status. It is reset to 0 whenever the mission (re)starts,     *
+ *    for example after a mission override, so state 0 re-evaluates where to go.               *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  Returns with time delay before calling this routine again.                         *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+int FootClass::Mission_Attack_Move(void)
+{
+    assert(IsActive);
+
+    enum
+    {
+        AM_RESUME, // Head (back) toward the destination.
+        AM_ENGAGE, // Fighting an enemy found along the way.
+        AM_TRAVEL, // Moving toward the destination. Higher values count path retries.
+        AM_TRAVEL_RETRIES = 2
+    };
+
+    int delay = MissionControl[Mission].Normal_Delay() + Random_Pick(0, 2);
+
+    /*
+    **	Without a destination (it could have been an object that was destroyed) there is
+    **	nothing more to do.
+    */
+    if (!Target_Legal(ArchiveTarget)) {
+        Assign_Target(TARGET_NONE);
+        Enter_Idle_Mode();
+        return (1);
+    }
+
+    /*
+    **	Give up on targets that are out of range and too far away to chase.
+    */
+    if (Target_Legal(TarCom) && !In_Range(TarCom, What_Weapon_Should_I_Use(TarCom))
+        && Distance(TarCom) > Threat_Range(1)) {
+        Assign_Target(TARGET_NONE);
+    }
+
+    /*
+    **	Look for an enemy close to the unit.
+    */
+    bool new_target = false;
+    if (!Target_Legal(TarCom)) {
+        new_target = Target_Something_Nearby(THREAT_AREA);
+    }
+
+    if (Target_Legal(TarCom)) {
+
+        /*
+        **	Stop heading for the destination (or toward the previous target) so that
+        **	Approach_Target() can move the unit into firing range when needed.
+        */
+        if (Status != AM_ENGAGE || new_target) {
+            Status = AM_ENGAGE;
+            Assign_Destination(TARGET_NONE);
+        }
+        Approach_Target();
+        return (delay);
+    }
+
+    if (Status >= AM_TRAVEL) {
+
+        /*
+        **	The navigation computer is cleared once the unit arrives, or when it got as close
+        **	as it could. Try again a couple of times if still far away, in case the path was
+        **	only blocked temporarily.
+        */
+        if (!Target_Legal(NavCom) && !IsDriving) {
+            if (Distance(ArchiveTarget) < Rule.CloseEnoughDistance || Status >= AM_TRAVEL + AM_TRAVEL_RETRIES) {
+                ArchiveTarget = TARGET_NONE;
+                Enter_Idle_Mode();
+                return (1);
+            }
+            Status++;
+            Assign_Destination(ArchiveTarget);
+        }
+        return (delay);
+    }
+
+    /*
+    **	Just started, or the fight is over: continue the trip.
+    */
+    Status = AM_TRAVEL;
+    Assign_Destination(ArchiveTarget);
+    return (delay);
+}
+
+/***********************************************************************************************
  * FootClass::Mission_Guard_Area -- Causes unit to guard an area about twice weapon range.     *
  *                                                                                             *
  *    This mission routine causes the unit to scan for targets out to twice its weapon range   *
@@ -1184,7 +1283,7 @@ ResultType FootClass::Take_Damage(int& damage, int distance, WarheadType warhead
             if (Is_Allowed_To_Retaliate(source)) {
 
                 int primary = What_Weapon_Should_I_Use(source->As_Target());
-                if (In_Range(source, primary) || !House->IsHuman) {
+                if (In_Range(source, primary) || !House->IsHuman || Mission == MISSION_ATTACK_MOVE) {
                     Assign_Target(source->As_Target());
                 }
 

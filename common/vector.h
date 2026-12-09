@@ -856,7 +856,7 @@ template <class T> int VectorClass<T>::operator==(VectorClass<T> const& vector) 
  *=============================================================================================*/
 template <class T> inline int VectorClass<T>::ID(T const* ptr)
 {
-    return int((((uintptr_t)ptr - (uintptr_t) & (*this)[0]) / sizeof(T)));
+    return int((((uintptr_t)ptr - (uintptr_t)Vector) / sizeof(T)));
 }
 
 /***********************************************************************************************

@@ -808,6 +808,7 @@ bool Load_Game(const char* file_name)
 
     file.Close();
     Decode_All_Pointers();
+    SidebarClass::ProductionQueue.Clear();
     Map.Init_IO();
     Map.Flag_To_Redraw(true);
 

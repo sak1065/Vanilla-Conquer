@@ -58,6 +58,14 @@ public:
     virtual void Init_Theater(TheaterType theater); // Theater-specific inits
 
     /*
+    **	Recalculates the screen positions of the interface (sidebar, radar, tactical view)
+    **	from the current size of SeenBuff. Called when the screen size changes between the
+    **	menus and the game, and after Init_IO. Positions are stored in existing members or
+    **	statics only, so the size of the map classes (and the save game format) is unchanged.
+    */
+    virtual void Set_Screen_Layout(void){};
+
+    /*
     **	Player I/O is routed through here. It is called every game tick.
     */
     virtual void Input(KeyNumType& key, int& x, int& y);

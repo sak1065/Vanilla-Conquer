@@ -46,21 +46,44 @@
 #include "debugstring.h"
 
 #include <SDL.h>
+#include <algorithm>
 
 extern WWKeyboardClass* Keyboard;
 static SDL_Window* window;
 static SDL_Renderer* renderer;
 static SDL_Palette* palette;
 static Uint32 pixel_format;
-static SDL_Rect render_dst;
+static SDL_Rect render_dst; // Where the game is drawn, in renderer output pixels.
+
+/*
+** Sharp scaling: the game is first scaled up with nearest neighbour to the next whole multiple
+** of its size, then scaled to the screen with linear filtering. Every game pixel then has the
+** same size and stays sharp at any screen size, without the blur of plain linear scaling.
+*/
+static bool sharp_scaling;
+static SDL_Texture* sharp_texture;
+static int sharp_w;
+static int sharp_h;
+static int max_texture_w;
+static int max_texture_h;
+
+/*
+** The part of the screen buffer that is shown, from its top left corner.
+*/
+static int present_w;
+static int present_h;
+static int buffer_w; // Size of the screen buffer, from Set_Video_Mode.
+static int buffer_h;
 
 static struct
 {
     int GameW;
     int GameH;
     bool Clip;
-    float ScaleX{1.0f};
+    float ScaleX{1.0f}; // Window coordinates per game pixel.
     float ScaleY{1.0f};
+    float OffsetX;      // Where the game starts in window coordinates.
+    float OffsetY;
     void* Raw;
     int W;
     int H;
@@ -122,12 +145,19 @@ static void Update_HWCursor();
 static void Update_HWCursor_Settings()
 {
     /*
-    ** Update mouse scaling settings.
+    ** The renderer works in pixels and the mouse in window coordinates. They differ on high DPI
+    ** displays, so the game area is computed in pixels and then converted for the mouse.
     */
     int win_w, win_h;
-    SDL_GetRendererOutputSize(renderer, &win_w, &win_h);
-    hwcursor.ScaleX = win_w / (float)hwcursor.GameW;
-    hwcursor.ScaleY = win_h / (float)hwcursor.GameH;
+    int out_w, out_h;
+    SDL_GetWindowSize(window, &win_w, &win_h);
+    if (win_w <= 0 || win_h <= 0) {
+        return;
+    }
+    if (SDL_GetRendererOutputSize(renderer, &out_w, &out_h) != 0 || out_w <= 0 || out_h <= 0) {
+        out_w = win_w;
+        out_h = win_h;
+    }
 
     /*
     ** Update screen boxing settings.
@@ -152,20 +182,50 @@ static void Update_HWCursor_Settings()
 
         ar = std::stof(arW) / std::stof(arH);
 
-        render_dst.w = win_w;
+        /*
+        ** The boxing aspect ratio is the shape of the 640x400 (16:10) screen. A game screen of
+        ** another size (the wide view) keeps the same pixel shape.
+        */
+        ar *= ((float)hwcursor.GameW / hwcursor.GameH) / (16.0f / 10.0f);
+
+        render_dst.w = out_w;
         render_dst.h = render_dst.w / ar;
-        if (render_dst.h > win_h) {
-            render_dst.h = win_h;
+        if (render_dst.h > out_h) {
+            render_dst.h = out_h;
             render_dst.w = render_dst.h * ar;
         }
-        render_dst.x = (win_w - render_dst.w) / 2;
-        render_dst.y = (win_h - render_dst.h) / 2;
+        render_dst.x = (out_w - render_dst.w) / 2;
+        render_dst.y = (out_h - render_dst.h) / 2;
     } else {
-        render_dst.w = win_w;
-        render_dst.h = win_h;
+        render_dst.w = out_w;
+        render_dst.h = out_h;
         render_dst.x = 0;
         render_dst.y = 0;
     }
+
+    /*
+    ** Integer scaling draws every game pixel as the same whole number of screen pixels, centered
+    ** on the screen. It keeps the aspect ratio of the game, so the boxing aspect ratio is not used.
+    */
+    if (Settings.Video.IntegerScaling) {
+        int factor = std::min(out_w / hwcursor.GameW, out_h / hwcursor.GameH);
+        if (factor >= 1) {
+            render_dst.w = hwcursor.GameW * factor;
+            render_dst.h = hwcursor.GameH * factor;
+            render_dst.x = (out_w - render_dst.w) / 2;
+            render_dst.y = (out_h - render_dst.h) / 2;
+        }
+    }
+
+    /*
+    ** Update mouse scaling settings from the game area, in window coordinates.
+    */
+    float to_window_x = win_w / (float)out_w;
+    float to_window_y = win_h / (float)out_h;
+    hwcursor.OffsetX = render_dst.x * to_window_x;
+    hwcursor.OffsetY = render_dst.y * to_window_y;
+    hwcursor.ScaleX = std::max(render_dst.w * to_window_x / hwcursor.GameW, 0.01f);
+    hwcursor.ScaleY = std::max(render_dst.h * to_window_y / hwcursor.GameH, 0.01f);
 
     /*
     ** Ensure cursor clip is in the desired state.
@@ -221,7 +281,7 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
 
     int win_w = w;
     int win_h = h;
-    int win_flags = 0;
+    int win_flags = SDL_WINDOW_ALLOW_HIGHDPI;
     Uint32 requested_pixel_format = SettingsPixelFormat();
 
     if (!Settings.Video.Windowed) {
@@ -253,7 +313,10 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
         return false;
     }
 
-    DBG_INFO("Created SDL2 %s window in %dx%d", (win_flags ? "fullscreen" : "windowed"), win_w, win_h);
+    DBG_INFO("Created SDL2 %s window in %dx%d",
+             ((win_flags & SDL_WINDOW_FULLSCREEN) ? "fullscreen" : "windowed"),
+             win_w,
+             win_h);
 
     pixel_format = SDL_GetWindowPixelFormat(window);
     if (pixel_format == SDL_PIXELFORMAT_UNKNOWN || SDL_BITSPERPIXEL(pixel_format) < 16) {
@@ -309,6 +372,8 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
     }
 
     DBG_INFO("  max texture size: %dx%d", info.max_texture_width, info.max_texture_height);
+    max_texture_w = info.max_texture_width > 0 ? info.max_texture_width : 4096;
+    max_texture_h = info.max_texture_height > 0 ? info.max_texture_height : 4096;
 
     DBG_INFO("  %d texture formats supported: (user preference '%s')",
              info.num_texture_formats,
@@ -331,10 +396,13 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
     }
 
     /*
-    ** Set requested scaling algorithm.
+    ** Set requested scaling algorithm. The sharp scaler draws the game texture with nearest
+    ** neighbour and does its own final linear pass.
     */
-    if (!SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, Settings.Video.Scaler.c_str(), SDL_HINT_OVERRIDE)) {
-        DBG_WARN("  scaler '%s' is unsupported");
+    sharp_scaling = (SDL_strcasecmp(Settings.Video.Scaler.c_str(), "sharp") == 0);
+    const char* scaler = sharp_scaling ? "nearest" : Settings.Video.Scaler.c_str();
+    if (!SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, scaler, SDL_HINT_OVERRIDE)) {
+        DBG_WARN("  scaler '%s' is unsupported", Settings.Video.Scaler.c_str());
     } else {
         DBG_INFO("  scaler set to '%s'", Settings.Video.Scaler.c_str());
     }
@@ -350,6 +418,10 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
     hwcursor.GameH = h;
     hwcursor.X = w / 2;
     hwcursor.Y = h / 2;
+    present_w = w;
+    present_h = h;
+    buffer_w = w;
+    buffer_h = h;
     Update_HWCursor_Settings();
 
     /*
@@ -382,6 +454,75 @@ void Toggle_Video_Fullscreen()
     Update_HWCursor_Settings();
 }
 
+/*
+** The window size can change after the call that changed it, like when switching to fullscreen
+** on macOS, so the game area is computed again when the window reports its new size.
+*/
+void Video_Window_Resized()
+{
+    if (window && renderer && hwcursor.GameW > 0 && hwcursor.GameH > 0) {
+        Update_HWCursor_Settings();
+    }
+}
+
+bool Video_Supports_Present_Size()
+{
+    return true;
+}
+
+bool Set_Video_Present_Size(int w, int h)
+{
+    if (w <= 0 || h <= 0 || w > buffer_w || h > buffer_h) {
+        return false;
+    }
+
+    if (w == present_w && h == present_h) {
+        return true;
+    }
+
+    /*
+    ** The mouse works in the coordinates of the shown part.
+    */
+    present_w = w;
+    present_h = h;
+    hwcursor.GameW = w;
+    hwcursor.GameH = h;
+    hwcursor.X = std::min(hwcursor.X, (float)(w - 1));
+    hwcursor.Y = std::min(hwcursor.Y, (float)(h - 1));
+
+    if (window && renderer) {
+        Update_HWCursor_Settings();
+    }
+    return true;
+}
+
+bool Get_Video_Display_Size(int& w, int& h)
+{
+    /*
+    ** Same choice of window size as Set_Video_Mode makes.
+    */
+    if (Settings.Video.Windowed) {
+        w = Settings.Video.WindowWidth;
+        h = Settings.Video.WindowHeight;
+    } else if (Settings.Video.Width > 0 && Settings.Video.Height > 0) {
+        w = Settings.Video.Width;
+        h = Settings.Video.Height;
+    } else {
+        SDL_DisplayMode mode;
+        if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
+            return false;
+        }
+        int result = SDL_GetDesktopDisplayMode(0, &mode);
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        if (result != 0) {
+            return false;
+        }
+        w = mode.w;
+        h = mode.h;
+    }
+    return w > 0 && h > 0;
+}
+
 void Get_Video_Scale(float& x, float& y)
 {
     x = hwcursor.ScaleX;
@@ -407,10 +548,13 @@ void Set_Video_Cursor_Clip(bool clipped)
                 if (hwcursor.Clip) {
                     int x, y;
                     SDL_GetMouseState(&x, &y);
-                    hwcursor.X = x / hwcursor.ScaleX;
-                    hwcursor.Y = y / hwcursor.ScaleY;
+                    Video_Window_To_Game(x, y);
+                    hwcursor.X = x;
+                    hwcursor.Y = y;
                 } else {
-                    SDL_WarpMouseInWindow(window, hwcursor.X * hwcursor.ScaleX, hwcursor.Y * hwcursor.ScaleY);
+                    SDL_WarpMouseInWindow(window,
+                                          hwcursor.X * hwcursor.ScaleX + hwcursor.OffsetX,
+                                          hwcursor.Y * hwcursor.ScaleY + hwcursor.OffsetY);
                 }
             }
         } else {
@@ -445,17 +589,26 @@ void Move_Video_Mouse(float xrel, float yrel)
     }
 }
 
+void Video_Window_To_Game(int& x, int& y)
+{
+    x = (int)((x - hwcursor.OffsetX) / hwcursor.ScaleX);
+    y = (int)((y - hwcursor.OffsetY) / hwcursor.ScaleY);
+
+    /*
+    ** The window can have borders around the game, keep the position inside the game.
+    */
+    x = std::max(0, std::min(x, hwcursor.GameW - 1));
+    y = std::max(0, std::min(y, hwcursor.GameH - 1));
+}
+
 void Get_Video_Mouse(int& x, int& y)
 {
     if (Keyboard->Is_Gamepad_Active() || (Settings.Mouse.RawInput && (hwcursor.Clip || !Settings.Video.Windowed))) {
         x = hwcursor.X;
         y = hwcursor.Y;
     } else {
-        float scale_x, scale_y;
-        Get_Video_Scale(scale_x, scale_y);
         SDL_GetMouseState(&x, &y);
-        x /= scale_x;
-        y /= scale_y;
+        Video_Window_To_Game(x, y);
     }
 }
 
@@ -486,6 +639,11 @@ void Reset_Video_Mode(void)
     if (hwcursor.Surface) {
         SDL_FreeSurface(hwcursor.Surface);
         hwcursor.Surface = nullptr;
+    }
+
+    if (sharp_texture) {
+        SDL_DestroyTexture(sharp_texture);
+        sharp_texture = nullptr;
     }
 
     SDL_DestroyRenderer(renderer);
@@ -709,6 +867,123 @@ SurfaceMonitorClass::SurfaceMonitorClass()
     SurfacesRestored = false;
 }
 
+/***********************************************************************************************
+ * Render_Game_Texture -- Draws the game texture to the screen.                                *
+ *                                                                                             *
+ *    With the sharp scaler the texture is first scaled up with nearest neighbour into a       *
+ *    texture that is a whole multiple of the game size and at least as big as the screen      *
+ *    area, which is then scaled to the screen with linear filtering. When the screen area is  *
+ *    already a whole multiple, nearest neighbour alone gives the same result.                 *
+ *                                                                                             *
+ * INPUT:   texture  -- The texture holding the game frame.                                    *
+ *                                                                                             *
+ *          w, h     -- The size of the game frame.                                            *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+static void Render_Game_Texture(SDL_Texture* texture, int w, int h)
+{
+    SDL_Texture* source = texture;
+
+    /*
+    ** Only the shown part of the screen buffer is drawn.
+    */
+    if (present_w > 0 && present_h > 0) {
+        w = std::min(w, present_w);
+        h = std::min(h, present_h);
+    }
+    SDL_Rect src = {0, 0, w, h};
+
+    if (sharp_scaling && w > 0 && h > 0) {
+        int factor_x = std::max(1, (render_dst.w + w - 1) / w);
+        int factor_y = std::max(1, (render_dst.h + h - 1) / h);
+        while (factor_x > 1 && w * factor_x > max_texture_w) {
+            factor_x--;
+        }
+        while (factor_y > 1 && h * factor_y > max_texture_h) {
+            factor_y--;
+        }
+
+        if (render_dst.w != w * factor_x || render_dst.h != h * factor_y) {
+            int target_w = w * factor_x;
+            int target_h = h * factor_y;
+
+            if (sharp_texture == nullptr || sharp_w != target_w || sharp_h != target_h) {
+                if (sharp_texture) {
+                    SDL_DestroyTexture(sharp_texture);
+                }
+
+                /*
+                ** The scale mode of a texture is taken from the hint when it is created.
+                */
+                SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, "linear", SDL_HINT_OVERRIDE);
+                sharp_texture =
+                    SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, target_w, target_h);
+                SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, "nearest", SDL_HINT_OVERRIDE);
+                sharp_w = target_w;
+                sharp_h = target_h;
+
+                if (sharp_texture == nullptr) {
+                    DBG_WARN("Sharp scaler disabled, SDL_CreateTexture failed: %s", SDL_GetError());
+                    sharp_scaling = false;
+                }
+            }
+
+            if (sharp_texture && SDL_SetRenderTarget(renderer, sharp_texture) == 0) {
+                SDL_RenderCopy(renderer, texture, &src, NULL);
+                SDL_SetRenderTarget(renderer, NULL);
+                source = sharp_texture;
+            }
+        }
+    }
+
+    SDL_RenderClear(renderer);
+    SDL_RenderCopy(renderer, source, (source == texture) ? &src : NULL, &render_dst);
+}
+
+#ifdef VC_DEV_TOOLS
+/***********************************************************************************************
+ * Dev_Capture_Frame -- Development aid that saves the screen to files.                        *
+ *                                                                                             *
+ *    When the VC_CAPTURE_DIR environment variable is set, the game frame and the scaled       *
+ *    screen are saved as BMP files in that folder every VC_CAPTURE_INTERVAL seconds (5 by     *
+ *    default). Only built when VC_DEV_TOOLS is defined.                                       *
+ *                                                                                             *
+ * INPUT:   game  -- The game frame, before scaling.                                           *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+static void Dev_Capture_Frame(SDL_Surface* game)
+{
+    static const char* dir = getenv("VC_CAPTURE_DIR");
+    static int interval = getenv("VC_CAPTURE_INTERVAL") ? atoi(getenv("VC_CAPTURE_INTERVAL")) : 5;
+    static Uint32 next_time = 0;
+    static int count = 0;
+
+    if (dir == nullptr || SDL_GetTicks() < next_time) {
+        return;
+    }
+    next_time = SDL_GetTicks() + std::max(interval, 1) * 1000;
+
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/game_%04d.bmp", dir, count);
+    SDL_SaveBMP(game, path);
+
+    int w, h;
+    if (SDL_GetRendererOutputSize(renderer, &w, &h) == 0) {
+        SDL_Surface* shot = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
+        if (shot != nullptr) {
+            if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, shot->pixels, shot->pitch) == 0) {
+                snprintf(path, sizeof(path), "%s/screen_%04d.bmp", dir, count);
+                SDL_SaveBMP(shot, path);
+            }
+            SDL_FreeSurface(shot);
+        }
+    }
+    count++;
+}
+#endif
+
 /*
 ** VideoSurfaceDDraw
 */
@@ -838,8 +1113,10 @@ public:
         }
 
         SDL_UpdateTexture(texture, NULL, windowSurface->pixels, windowSurface->pitch);
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, &render_dst);
+        Render_Game_Texture(texture, windowSurface->w, windowSurface->h);
+#ifdef VC_DEV_TOOLS
+        Dev_Capture_Frame(windowSurface);
+#endif
         SDL_RenderPresent(renderer);
     }
 

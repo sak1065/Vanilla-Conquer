@@ -334,6 +334,35 @@ int main(int argc, char* argv[])
             ScreenWidth = 320;
             ScreenHeight = 200;
         }
+
+        /*
+        **	A larger game screen shows more of the battlefield during play. The screen buffers get
+        **	that size and the menus use their top left part at the original size, so this needs a
+        **	video backend that can show part of the screen.
+        */
+        PlayScreenWidth = ScreenWidth;
+        PlayScreenHeight = ScreenHeight;
+        if (!Settings.Video.DOSMode && Video_Supports_Present_Size()) {
+            int game_width = Settings.Video.GameWidth;
+            int game_height = Settings.Video.GameHeight;
+            int display_width = 0;
+            int display_height = 0;
+
+            /*
+            **	With GameScale the size follows the display, so that every game pixel is shown
+            **	GameScale points large whatever the display size is.
+            */
+            if ((game_width <= 0 || game_height <= 0) && Settings.Video.GameScale >= 1.0f
+                && Get_Video_Display_Size(display_width, display_height)) {
+                game_width = (int)(display_width / Settings.Video.GameScale) & ~7;
+                game_height = (int)(display_height / Settings.Video.GameScale) & ~1;
+            }
+
+            if (game_width > 0 && game_height > 0) {
+                PlayScreenWidth = Bound(game_width, ScreenWidth, MAX_PLAY_SCREEN_WIDTH);
+                PlayScreenHeight = Bound(game_height, ScreenHeight, MAX_PLAY_SCREEN_HEIGHT);
+            }
+        }
 #endif
         Set_Resfactor_Globals(RESFACTOR);
 
@@ -349,8 +378,11 @@ int main(int argc, char* argv[])
 #ifdef REMASTER_BUILD
         video_success = true;
 #else
-        if (Set_Video_Mode(ScreenWidth, ScreenHeight, 8)) {
+        if (Set_Video_Mode(PlayScreenWidth, PlayScreenHeight, 8)) {
             video_success = true;
+            if (PlayScreenWidth != ScreenWidth || PlayScreenHeight != ScreenHeight) {
+                Set_Video_Present_Size(ScreenWidth, ScreenHeight);
+            }
         }
 #endif
 
@@ -368,7 +400,7 @@ int main(int argc, char* argv[])
         HiddenPage.Init(ScreenWidth, ScreenHeight, NULL, 0, (GBC_Enum)0);
 
 #else
-        VisiblePage.Init(ScreenWidth, ScreenHeight, NULL, 0, (GBC_Enum)(GBC_VISIBLE | GBC_VIDEOMEM));
+        VisiblePage.Init(PlayScreenWidth, PlayScreenHeight, NULL, 0, (GBC_Enum)(GBC_VISIBLE | GBC_VIDEOMEM));
 
         /*
         ** Check that we really got a video memory page. Failure is fatal.
@@ -395,12 +427,12 @@ int main(int argc, char* argv[])
         */
         unsigned video_memory = Get_Free_Video_Memory();
         unsigned video_capabilities = Get_Video_Hardware_Capabilities();
-        if (video_memory < (unsigned int)(ScreenWidth * ScreenHeight) || (!(video_capabilities & VIDEO_BLITTER))
+        if (video_memory < (unsigned int)(PlayScreenWidth * PlayScreenHeight) || (!(video_capabilities & VIDEO_BLITTER))
             || (video_capabilities & VIDEO_NO_HARDWARE_ASSIST) || !VideoBackBufferAllowed) {
-            HiddenPage.Init(ScreenWidth, ScreenHeight, NULL, 0, (GBC_Enum)0);
+            HiddenPage.Init(PlayScreenWidth, PlayScreenHeight, NULL, 0, (GBC_Enum)0);
         } else {
             // HiddenPage.Init (ScreenWidth , ScreenHeight , NULL , 0 , (GBC_Enum)0);
-            HiddenPage.Init(ScreenWidth, ScreenHeight, NULL, 0, (GBC_Enum)GBC_VIDEOMEM);
+            HiddenPage.Init(PlayScreenWidth, PlayScreenHeight, NULL, 0, (GBC_Enum)GBC_VIDEOMEM);
 
             /*
             ** Make sure we really got a video memory hid page. If we didnt then things
@@ -413,7 +445,7 @@ int main(int argc, char* argv[])
                 ** We must redo the Hidden Page as system memory.
                 */
                 HiddenPage.Un_Init();
-                HiddenPage.Init(ScreenWidth, ScreenHeight, NULL, 0, (GBC_Enum)0);
+                HiddenPage.Init(PlayScreenWidth, PlayScreenHeight, NULL, 0, (GBC_Enum)0);
             } else {
                 VisiblePage.Attach_DD_Surface(&HiddenPage);
             }

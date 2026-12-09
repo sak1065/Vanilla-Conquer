@@ -114,6 +114,8 @@ ShapeButtonClass SidebarClass::StripClass::UpButton[COLUMNS];
 ShapeButtonClass SidebarClass::StripClass::DownButton[COLUMNS];
 SidebarClass::StripClass::SelectClass SidebarClass::StripClass::SelectButton[COLUMNS][MAX_VISIBLE];
 
+SidebarClass::ProductionQueueClass SidebarClass::ProductionQueue;
+
 /*
 ** Shape data pointers
 */
@@ -276,6 +278,8 @@ void SidebarClass::Init_Clear(void)
     Column[0].Init_Clear();
     Column[1].Init_Clear();
 
+    ProductionQueue.Clear();
+
     Activate(false);
 }
 
@@ -332,7 +336,15 @@ void SidebarClass::Init_IO(void)
         }
         Column[0].Init_IO(0);
         Column[1].Init_IO(1);
+    }
 
+    /*
+    **	Place the sidebar for the current screen size (it is saved with the game, but the
+    **	screen size might be different now).
+    */
+    Set_Screen_Layout();
+
+    if (!Debug_Map) {
         /*
         ** If a game was loaded & the sidebar was enabled, pop it up now
         */
@@ -343,6 +355,75 @@ void SidebarClass::Init_IO(void)
             //			Add_A_Button(Background);
         }
     }
+}
+
+/***********************************************************************************************
+ * Set_Sidebar_View_Size -- Sizes the tactical view for the sidebar state.                     *
+ *                                                                                             *
+ *    With the sidebar up the tactical view stops at the sidebar, otherwise it uses the whole  *
+ *    width of the screen. With the wide view the size is given in pixels so that the view     *
+ *    reaches the sidebar exactly, whatever the screen width is.                               *
+ *                                                                                             *
+ * INPUT:   display  -- The map display to resize.                                             *
+ *                                                                                             *
+ *          sidebar  -- Is the sidebar up?                                                     *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+static void Set_Sidebar_View_Size(DisplayClass& display, bool sidebar)
+{
+    if (!sidebar) {
+        display.Set_View_Dimensions(0, 8 * RESFACTOR);
+    } else if (Wide_View_Enabled()) {
+        display.Set_View_Pixel_Size(0,
+                                    8 * RESFACTOR,
+                                    SeenBuff.Get_Width() - SidebarClass::SIDE_WIDTH * RESFACTOR,
+                                    SeenBuff.Get_Height() - 8 * RESFACTOR);
+    } else {
+        display.Set_View_Dimensions(
+            0, 8 * RESFACTOR, ((320 - SidebarClass::SIDE_WIDTH) / ICON_PIXEL_W) * RESFACTOR);
+    }
+}
+
+/***********************************************************************************************
+ * SidebarClass::Set_Screen_Layout -- Keeps the sidebar at the right edge of the screen.       *
+ *                                                                                             *
+ *    The sidebar art and buttons are laid out for a 640 pixel wide screen. With the wide      *
+ *    view they are moved right by the extra screen width, and the tactical view is resized.   *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+void SidebarClass::Set_Screen_Layout(void)
+{
+    PowerClass::Set_Screen_Layout();
+
+    int shift = Right_Column_Shift();
+
+    Background.X = ((int)SIDE_X + 8) * RESFACTOR + shift;
+    WindowList[WINDOW_SIDEBAR][WINDOWX] = ((SIDE_X + 8)) * RESFACTOR + shift;
+    if (Window == WINDOW_SIDEBAR) {
+        Change_Window(WINDOW_SIDEBAR);
+    }
+    Column[0].X = COLUMN_ONE_X * RESFACTOR + shift;
+    Column[1].X = COLUMN_TWO_X * RESFACTOR + shift;
+
+    if (!Debug_Map) {
+        Repair.X = (0x1f2 / 2) * RESFACTOR + shift;
+        Upgrade.X = ((RESFACTOR == 1) ? 271 : 0x21f) + shift;
+        Zoom.X = (0x24c / 2) * RESFACTOR + shift;
+        Column[0].Init_IO(0);
+        Column[1].Init_IO(1);
+    }
+
+    if (Wide_View_Enabled()) {
+        Set_Sidebar_View_Size(*this, IsSidebarActive);
+    }
+
+    IsToRedraw = true;
+    Column[0].Flag_To_Redraw();
+    Column[1].Flag_To_Redraw();
 }
 
 /***********************************************************************************************
@@ -754,15 +835,23 @@ void SidebarClass::Draw_It(bool complete)
             **	Draw the outline box around the sidebar buttons.
             */
             int shape = complete ? 0 : 1;
+            int side_x = SIDE_X * RESFACTOR + Right_Column_Shift();
 
             /*
             ** The sidebar shape is too big in 640x400 so it needs to be drawn in three chunks.
             */
-            CC_Draw_Shape(SidebarShape, 0, SIDE_X * RESFACTOR, 8 * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
-            CC_Draw_Shape(
-                SidebarMiddleShape, shape, SIDE_X * RESFACTOR, (8 + 80) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
-            CC_Draw_Shape(
-                SidebarBottomShape, shape, SIDE_X * RESFACTOR, (8 + 80 + 50) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+            CC_Draw_Shape(SidebarShape, 0, side_x, 8 * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+            CC_Draw_Shape(SidebarMiddleShape, shape, side_x, (8 + 80) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+            CC_Draw_Shape(SidebarBottomShape, shape, side_x, (8 + 80 + 50) * RESFACTOR, WINDOW_MAIN, SHAPE_WIN_REL);
+
+            /*
+            **	With the wide view the screen can be taller than the sidebar art. Nothing else
+            **	draws below it, so clear that area.
+            */
+            if (complete && LogicPage->Get_Height() > 200 * RESFACTOR) {
+                LogicPage->Fill_Rect(
+                    side_x, 200 * RESFACTOR, LogicPage->Get_Width() - 1, LogicPage->Get_Height() - 1, BLACK);
+            }
 
             Repair.Draw_Me(true);
             Upgrade.Draw_Me(true);
@@ -837,6 +926,7 @@ void SidebarClass::AI(KeyNumType& input, int x, int y)
     if (!Debug_Map) {
         Column[0].AI(input, x, y);
         Column[1].AI(input, x, y);
+        ProductionQueue.AI();
     }
 
     if (IsSidebarActive) {
@@ -984,7 +1074,7 @@ bool SidebarClass::Activate(int control)
         **	activate it on the left side of the screen.
         */
         if (IsSidebarActive /*&& X*/) {
-            Set_View_Dimensions(0, 8 * RESFACTOR, ((320 - SIDE_WIDTH) / ICON_PIXEL_W) * RESFACTOR);
+            Set_Sidebar_View_Size(*this, true);
             IsToRedraw = true;
             Help_Text(TXT_NONE);
             Repair.Zap();
@@ -1003,7 +1093,7 @@ bool SidebarClass::Activate(int control)
             Add_A_Button(Map.PowerButton);
         } else {
             Help_Text(TXT_NONE);
-            Set_View_Dimensions(0, 8 * RESFACTOR);
+            Set_Sidebar_View_Size(*this, false);
             Remove_A_Button(Repair);
             Remove_A_Button(Upgrade);
             Remove_A_Button(Zoom);
@@ -1691,6 +1781,14 @@ void SidebarClass::StripClass::Draw_It(bool complete)
                         **	objects of this type are displays in a disabled state.
                         */
                         bool isbusy = (PlayerPtr->Fetch_Factory(Buildables[index].BuildableType) != NULL);
+
+                        /*
+                        **	Objects that can be queued remain available while the factory is busy.
+                        */
+                        if (ProductionQueueClass::Can_Queue(Buildables[index].BuildableType)) {
+                            isbusy = false;
+                        }
+
                         if (!isbusy
                             && PlayerPtr->Is_Hack_Prevented(Buildables[index].BuildableType,
                                                             Buildables[index].BuildableID)) {
@@ -1831,6 +1929,25 @@ void SidebarClass::StripClass::Draw_It(bool complete)
                                       WINDOW_SIDEBAR,
                                       SHAPE_CENTER);
                     }
+                }
+            }
+
+            /*
+            **	Show how many of this object are in production and waiting in the queue.
+            */
+            if (index < BuildableCount && !IsScrolling) {
+                int queued = ProductionQueue.Count(Buildables[index].BuildableType, Buildables[index].BuildableID);
+                if (queued > 0) {
+                    if (Buildables[index].Factory != -1) {
+                        queued++;
+                    }
+                    Fancy_Text_Print("%d",
+                                     x + (LEFT_EDGE_OFFSET + OBJECT_WIDTH - 2) * RESFACTOR,
+                                     y + RESFACTOR,
+                                     &ColorRemaps[PCOLOR_GREEN],
+                                     TBLACK,
+                                     TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW | TPF_RIGHT,
+                                     queued);
                 }
             }
         }
@@ -2074,12 +2191,18 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType& ke
             if (flags & RIGHTPRESS) {
 
                 /*
+                **	If more of this object are waiting in the production queue, remove the last
+                **	one of them first.
+                **
                 **	If production is in progress, put it on hold. If production is already
                 **	on hold, then abandon it. Money will be refunded, the factory
                 **	manager deleted, and the object under construction is returned to
                 **	the free pool.
                 */
-                if (factory != NULL) {
+                if (ProductionQueue.Remove(otype, oid)) {
+                    Speak(VOX_CANCELED);
+                    Strip->Flag_To_Redraw();
+                } else if (factory != NULL) {
 
                     /*
                     **	Cancels placement mode if the sidebar factory is abandoned or
@@ -2105,6 +2228,31 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType& ke
             }
 
             if (flags & LEFTPRESS) {
+
+                /*
+                **	Infantry, vehicles, aircraft and vessels are started through the production
+                **	queue. This lets the player queue more objects while the factory is busy. A
+                **	shift-click queues several at once. Clicks that resume production on hold or
+                **	release a completed object are handled normally below.
+                */
+                if (ProductionQueueClass::Can_Queue(otype)
+                    && (fnumber == -1 || factory == NULL || factory->Is_Building())) {
+
+                    if (!PlayerPtr->Is_Hack_Prevented(otype, oid)) {
+                        int count = (Keyboard->Down(KN_LSHIFT) || Keyboard->Down(KN_RSHIFT))
+                                        ? int(ProductionQueueClass::SHIFT_CLICK_COUNT)
+                                        : 1;
+
+                        if (ProductionQueue.Add(otype, oid, count) > 0) {
+                            Speak((otype == RTTI_INFANTRYTYPE) ? VOX_TRAINING : VOX_BUILDING);
+                            Strip->Flag_To_Redraw();
+                        } else {
+                            Speak(VOX_NO_FACTORY);
+                        }
+                    }
+                    ControlClass::Action(flags, key);
+                    return (true);
+                }
 
                 /*
                 **	If there is already a factory attached to this strip but the player didn't click
@@ -2389,6 +2537,243 @@ void SidebarClass::Zoom_Mode_Control(void)
     } else {
         if (Session.Type != GAME_NORMAL) {
             Player_Names(Is_Player_Names() == 0);
+        }
+    }
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Kind_Of -- Fetches the queue slot for an object type.   *
+ *                                                                                             *
+ * INPUT:   type  -- The RTTI type of the buildable object (as used by the sidebar).           *
+ *                                                                                             *
+ * OUTPUT:  Returns with the queue index, or -1 if objects of this type can't be queued.       *
+ *=============================================================================================*/
+int SidebarClass::ProductionQueueClass::Kind_Of(RTTIType type)
+{
+    switch (type) {
+    case RTTI_INFANTRYTYPE:
+        return KIND_INFANTRY;
+    case RTTI_UNITTYPE:
+        return KIND_UNIT;
+    case RTTI_AIRCRAFTTYPE:
+        return KIND_AIRCRAFT;
+    case RTTI_VESSELTYPE:
+        return KIND_VESSEL;
+    default:
+        return -1;
+    }
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Type_Of -- Fetches the object type for a queue slot.    *
+ *=============================================================================================*/
+RTTIType SidebarClass::ProductionQueueClass::Type_Of(int kind)
+{
+    static RTTIType const _types[KIND_COUNT] = {
+        RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_AIRCRAFTTYPE, RTTI_VESSELTYPE};
+    return _types[kind];
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Can_Queue -- Can objects of this type be queued?        *
+ *                                                                                             *
+ *    Buildings are not queued since each one has to be placed by hand.                        *
+ *=============================================================================================*/
+bool SidebarClass::ProductionQueueClass::Can_Queue(RTTIType type)
+{
+    return Kind_Of(type) != -1;
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Clear -- Empties all production queues.                 *
+ *=============================================================================================*/
+void SidebarClass::ProductionQueueClass::Clear(void)
+{
+    for (int kind = 0; kind < KIND_COUNT; kind++) {
+        Queue[kind].Count = 0;
+        Queue[kind].IsStarting = false;
+        Queue[kind].StartingTimeout = 0;
+    }
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Add -- Adds objects to the end of the production queue. *
+ *                                                                                             *
+ * INPUT:   type  -- The RTTI type of the object to queue.                                     *
+ *                                                                                             *
+ *          id    -- The type ID of the object to queue.                                       *
+ *                                                                                             *
+ *          count -- The number of objects to queue.                                           *
+ *                                                                                             *
+ * OUTPUT:  Returns with the number of objects actually added. This is less than requested    *
+ *          when the queue is full.                                                            *
+ *=============================================================================================*/
+int SidebarClass::ProductionQueueClass::Add(RTTIType type, int id, int count)
+{
+    int kind = Kind_Of(type);
+    if (kind == -1) {
+        return 0;
+    }
+
+    QueueType& queue = Queue[kind];
+    int added = 0;
+    while (added < count && queue.Count < MAX_QUEUED) {
+        queue.ID[queue.Count++] = id;
+        added++;
+    }
+    return added;
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Remove -- Removes the last queued object of this type.  *
+ *                                                                                             *
+ * INPUT:   type  -- The RTTI type of the object to remove.                                    *
+ *                                                                                             *
+ *          id    -- The type ID of the object to remove.                                      *
+ *                                                                                             *
+ * OUTPUT:  bool; Was an object removed from the queue?                                        *
+ *=============================================================================================*/
+bool SidebarClass::ProductionQueueClass::Remove(RTTIType type, int id)
+{
+    int kind = Kind_Of(type);
+    if (kind == -1) {
+        return false;
+    }
+
+    QueueType& queue = Queue[kind];
+    for (int index = queue.Count - 1; index >= 0; index--) {
+        if (queue.ID[index] == id) {
+            memmove(&queue.ID[index], &queue.ID[index + 1], (queue.Count - index - 1) * sizeof(queue.ID[0]));
+            queue.Count--;
+            return true;
+        }
+    }
+    return false;
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Count -- Counts the queued objects of the given type.   *
+ *                                                                                             *
+ *    The object currently in production is not part of the queue and is not counted.         *
+ *=============================================================================================*/
+int SidebarClass::ProductionQueueClass::Count(RTTIType type, int id) const
+{
+    int kind = Kind_Of(type);
+    if (kind == -1) {
+        return 0;
+    }
+
+    int count = 0;
+    for (int index = 0; index < Queue[kind].Count; index++) {
+        if (Queue[kind].ID[index] == id) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Is_Busy -- Does the queue for this type have work?      *
+ *                                                                                             *
+ *    New production requests must be added to the end of a busy queue so that they don't      *
+ *    jump ahead of the objects already waiting.                                               *
+ *=============================================================================================*/
+bool SidebarClass::ProductionQueueClass::Is_Busy(RTTIType type) const
+{
+    int kind = Kind_Of(type);
+    if (kind == -1) {
+        return false;
+    }
+    return Queue[kind].Count > 0 || Queue[kind].IsStarting;
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::Production_Event -- A PRODUCE event has been executed.  *
+ *                                                                                             *
+ *    Called when a PRODUCE event of the player is executed. Whether production started or     *
+ *    not, the factory state now reflects the result, so the queue may proceed.                *
+ *=============================================================================================*/
+void SidebarClass::ProductionQueueClass::Production_Event(RTTIType type)
+{
+    int kind = Kind_Of(type);
+    if (kind != -1) {
+        Queue[kind].IsStarting = false;
+    }
+}
+
+/***********************************************************************************************
+ * SidebarClass::ProductionQueueClass::AI -- Starts production of the next queued object.      *
+ *                                                                                             *
+ *    For every factory type with queued objects, this checks whether the player's factory is  *
+ *    free (the previous object has left the factory or was cancelled). If so, a PRODUCE event *
+ *    is sent for the first object in the queue that can still be built.                      *
+ *                                                                                             *
+ *    It is safe to call this more than once per game frame.                                   *
+ *=============================================================================================*/
+void SidebarClass::ProductionQueueClass::AI(void)
+{
+    if (PlayerPtr == NULL) {
+        return;
+    }
+
+    for (int kind = 0; kind < KIND_COUNT; kind++) {
+        QueueType& queue = Queue[kind];
+        RTTIType type = Type_Of(kind);
+
+        /*
+        **	While the factory exists, the object is either in production, on hold or waiting to
+        **	leave the factory. Wait until it is gone.
+        */
+        if (PlayerPtr->Fetch_Factory(type) != NULL) {
+            queue.IsStarting = false;
+            continue;
+        }
+
+        /*
+        **	Wait for the PRODUCE event that was already sent. The timeout is only a safety net in
+        **	case the event never gets executed; normally Production_Event() clears the flag.
+        */
+        if (queue.IsStarting) {
+            if (Frame < queue.StartingTimeout) {
+                continue;
+            }
+            queue.IsStarting = false;
+        }
+
+        while (queue.Count > 0) {
+            int id = queue.ID[0];
+
+            /*
+            **	Only start objects that are still offered on the sidebar. The factory building
+            **	might have been lost since the object was queued.
+            */
+            bool available = false;
+            for (int column = 0; column < COLUMNS && !available; column++) {
+                StripClass const& strip = Map.Column[column];
+                for (int index = 0; index < strip.BuildableCount; index++) {
+                    if (strip.Buildables[index].BuildableType == type && strip.Buildables[index].BuildableID == id) {
+                        available = true;
+                        break;
+                    }
+                }
+            }
+
+            if (available && !PlayerPtr->Is_Hack_Prevented(type, id)) {
+                if (!OutList.Add(EventClass(EventClass::PRODUCE, type, id))) {
+                    break; // Event queue is full, try again later.
+                }
+                queue.IsStarting = true;
+                queue.StartingTimeout = Frame + Session.MaxAhead + START_TIMEOUT;
+            }
+
+            memmove(&queue.ID[0], &queue.ID[1], (queue.Count - 1) * sizeof(queue.ID[0]));
+            queue.Count--;
+            Map.Column[0].Flag_To_Redraw();
+            Map.Column[1].Flag_To_Redraw();
+
+            if (queue.IsStarting) {
+                break;
+            }
         }
     }
 }

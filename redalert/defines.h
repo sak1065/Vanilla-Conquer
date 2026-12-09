@@ -985,7 +985,8 @@ typedef enum MissionType : char
     MISSION_REPAIR,         // Repair process mission.
     MISSION_RESCUE,
     MISSION_MISSILE,
-    MISSION_HARMLESS, // Sit around and don't appear like a threat.
+    MISSION_HARMLESS,    // Sit around and don't appear like a threat.
+    MISSION_ATTACK_MOVE, // Move to destination, fighting enemies met along the way.
 
     MISSION_COUNT,
     MISSION_FIRST = 0
@@ -1491,6 +1492,20 @@ inline StructType operator++(StructType& n)
 #define STRUCTF_MSLO           (1L << STRUCT_MSLO)
 #define STRUCTF_FAKECONST      (1L << STRUCT_FAKECONST)
 #define STRUCTF_FAKEWEAP       (1L << STRUCT_FAKEWEAP)
+
+/*
+**	Fetches the bit of a building type in the 32 bit building masks (BScan, ActiveBScan, etc.).
+**	Only the first 32 building types have a bit of their own. The original game computed
+**	"1L << type" with 32 bit integers and x86 wraps the shift count, so the higher types (fakes,
+**	walls, mines, civilian buildings) alias onto the lower bits; Windows builds still do so.
+**	Shifting by 32 or more is undefined behavior, and with 64 bit longs it produces different
+**	masks, which can change game logic and desync multiplayer games between platforms. The
+**	wrap is kept explicitly so that every platform computes the same masks as the original.
+*/
+inline unsigned Structure_Flag(int type)
+{
+    return 1u << (unsigned(type) & 31);
+}
 
 /**********************************************************************
 **	The overlays are enumerated here. An overlay functions similarly to

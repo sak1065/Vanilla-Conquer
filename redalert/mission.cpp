@@ -158,6 +158,10 @@ int MissionClass::Mission_Repair(void)
 {
     return TICKS_PER_SECOND * 30;
 };
+int MissionClass::Mission_Attack_Move(void)
+{
+    return (Mission_Move());
+}
 int MissionClass::Mission_Missile(void)
 {
     return TICKS_PER_SECOND * 30;
@@ -315,6 +319,10 @@ void MissionClass::AI(void)
         case MISSION_QMOVE:
         case MISSION_MOVE:
             Timer = Mission_Move();
+            break;
+
+        case MISSION_ATTACK_MOVE:
+            Timer = Mission_Attack_Move();
             break;
 
         case MISSION_ATTACK:

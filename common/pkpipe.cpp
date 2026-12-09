@@ -71,6 +71,26 @@ PKPipe::PKPipe(CryptControl control, RandomStraw& rnd)
 }
 
 /***********************************************************************************************
+ * PKPipe::~PKPipe -- Detaches this pipe segment from the pipe chain.                          *
+ *                                                                                             *
+ *    The destination pipe is linked through the internal Blowfish pipe, which the base class  *
+ *    destructor doesn't know about. Without this, the destination pipe could be left pointing *
+ *    at this (destroyed) object.                                                              *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+PKPipe::~PKPipe(void)
+{
+    Put_To(NULL);
+    BF.ChainFrom = NULL;
+    ChainTo = NULL;
+}
+
+/***********************************************************************************************
  * PKPipe::Put_To -- Chains one pipe to another.                                               *
  *                                                                                             *
  *    This handles linking of one pipe to this pipe. Data will flow from this PKPipe to the    *

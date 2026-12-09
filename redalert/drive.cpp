@@ -940,7 +940,7 @@ bool DriveClass::Start_Of_Move(void)
             **	several units with the same mouse click.
             */
             if (!Is_On_Priority_Mission() && Distance(NavCom) < Rule.CloseEnoughDistance
-                && (Mission == MISSION_MOVE || Mission == MISSION_GUARD_AREA)) {
+                && (Mission == MISSION_MOVE || Mission == MISSION_GUARD_AREA || Mission == MISSION_ATTACK_MOVE)) {
                 Assign_Destination(TARGET_NONE);
                 if (!IsActive)
                     return (false);
@@ -1076,7 +1076,8 @@ bool DriveClass::Start_Of_Move(void)
 
         if (cando != MOVE_OK) {
 
-            if (Mission == MISSION_MOVE /*KO&& House->IsHuman */ && Distance(NavCom) < Rule.CloseEnoughDistance) {
+            if ((Mission == MISSION_MOVE || Mission == MISSION_ATTACK_MOVE) /*KO&& House->IsHuman */
+                && Distance(NavCom) < Rule.CloseEnoughDistance) {
                 Assign_Destination(TARGET_NONE);
                 if (!IsActive)
                     return (false); // BG

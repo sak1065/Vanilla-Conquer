@@ -167,6 +167,7 @@ public:
     virtual bool Scroll_Map(DirType facing, int& distance, bool really);
     virtual void Refresh_Cells(CELL cell, short const* list);
     virtual void Set_View_Dimensions(int x, int y, int width = -1, int height = -1);
+    void Set_View_Pixel_Size(int x, int y, int pixel_width, int pixel_height);
 
     /*
     **	Pending object placement control.
@@ -325,6 +326,9 @@ private:
     */
     int BandX, BandY;
     int NewX, NewY;
+
+    void Apply_View_Dimensions(int x, int y, int lepton_width, int lepton_height);
+    void Clear_Unused_View_Area(void);
 
     static void const* ShadowShapes;
     static unsigned char ShadowTrans[(SHADOW_COL_COUNT + 1) * 256];

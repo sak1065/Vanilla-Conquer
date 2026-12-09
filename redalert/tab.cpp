@@ -136,27 +136,35 @@ void TabClass::Draw_It(bool complete)
 
 void TabClass::Draw_Credits_Tab(void)
 {
+    int shift = Right_Column_Shift();
+
     /*
     ** Use the new sidebar art for 640x400
     */
     if (Options.ToggleSidebar) {
         CC_Draw_Shape(TabShape,
                       Map.MoneyFlashTimer > 1 ? 5 : 2,
-                      (320 - (EVA_WIDTH * 2)) * RESFACTOR,
+                      (320 - (EVA_WIDTH * 2)) * RESFACTOR + shift,
                       0,
                       WINDOW_MAIN,
                       SHAPE_NORMAL);
     } else {
-        CC_Draw_Shape(
-            TabShape, Map.MoneyFlashTimer > 1 ? 8 : 6, (320 - EVA_WIDTH) * RESFACTOR, 0, WINDOW_MAIN, SHAPE_NORMAL);
+        CC_Draw_Shape(TabShape,
+                      Map.MoneyFlashTimer > 1 ? 8 : 6,
+                      (320 - EVA_WIDTH) * RESFACTOR + shift,
+                      0,
+                      WINDOW_MAIN,
+                      SHAPE_NORMAL);
     }
 
     if (Scen.MissionTimer.Is_Active()) {
         bool light = ((int)Scen.MissionTimer < TICKS_PER_MINUTE * Rule.TimerWarning) || Map.FlasherTimer > 0;
         if (Options.ToggleSidebar) {
-            CC_Draw_Shape(TabShape, light ? 4 : 2, (320 - (EVA_WIDTH * 3)) * RESFACTOR, 0, WINDOW_MAIN, SHAPE_NORMAL);
+            CC_Draw_Shape(
+                TabShape, light ? 4 : 2, (320 - (EVA_WIDTH * 3)) * RESFACTOR + shift, 0, WINDOW_MAIN, SHAPE_NORMAL);
         } else {
-            CC_Draw_Shape(TabShape, light ? 4 : 2, (320 - (EVA_WIDTH * 2)) * RESFACTOR, 0, WINDOW_MAIN, SHAPE_NORMAL);
+            CC_Draw_Shape(
+                TabShape, light ? 4 : 2, (320 - (EVA_WIDTH * 2)) * RESFACTOR + shift, 0, WINDOW_MAIN, SHAPE_NORMAL);
         }
     }
 }
@@ -168,9 +176,9 @@ void TabClass::Hilite_Tab(int tab)
     int textx = (EVA_WIDTH / 2) * RESFACTOR;
 
     if (tab) {
-        xpos = (320 - EVA_WIDTH) * RESFACTOR;
+        xpos = (320 - EVA_WIDTH) * RESFACTOR + Right_Column_Shift();
         text = TXT_TAB_SIDEBAR;
-        textx = (320 - (EVA_WIDTH / 2)) * RESFACTOR;
+        textx = (320 - (EVA_WIDTH / 2)) * RESFACTOR + Right_Column_Shift();
     }
 
     /*
@@ -229,7 +237,7 @@ void TabClass::AI(KeyNumType& input, int x, int y)
                 if (x < EVA_WIDTH * RESFACTOR)
                     sel = 0;
                 if (Options.ToggleSidebar) {
-                    if (x > (320 - 80) * RESFACTOR)
+                    if (x > (320 - 80) * RESFACTOR + Right_Column_Shift())
                         sel = 1;
                 }
                 if (sel >= 0) {

@@ -109,6 +109,7 @@ public:
     virtual int Mission_Deconstruction(void);
     virtual int Mission_Repair(void);
     virtual int Mission_Missile(void);
+    virtual int Mission_Attack_Move(void);
     virtual void Set_Mission(MissionType mission);
     static bool Is_Recruitable_Mission(MissionType mission);
 

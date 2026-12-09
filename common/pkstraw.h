@@ -51,6 +51,7 @@ public:
     } CryptControl;
 
     PKStraw(CryptControl control, RandomStraw& rnd);
+    virtual ~PKStraw(void);
 
     virtual void Get_From(Straw* straw);
     virtual void Get_From(Straw& straw)

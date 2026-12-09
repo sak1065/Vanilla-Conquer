@@ -75,10 +75,9 @@ void WWKeyboardClassSDL2::Fill_Buffer_From_System(void)
             if (Settings.Mouse.RawInput || Is_Gamepad_Active()) {
                 Get_Video_Mouse(x, y);
             } else {
-                float scale_x = 1.0f, scale_y = 1.0f;
-                Get_Video_Scale(scale_x, scale_y);
-                x = event.button.x / scale_x;
-                y = event.button.y / scale_y;
+                x = event.button.x;
+                y = event.button.y;
+                Video_Window_To_Game(x, y);
             }
 
             Put_Mouse_Message(key, x, y, event.type == SDL_MOUSEBUTTONDOWN ? false : true);
@@ -94,6 +93,9 @@ void WWKeyboardClassSDL2::Fill_Buffer_From_System(void)
             case SDL_WINDOWEVENT_MINIMIZED:
             case SDL_WINDOWEVENT_FOCUS_LOST:
                 Focus_Loss();
+                break;
+            case SDL_WINDOWEVENT_SIZE_CHANGED:
+                Video_Window_Resized();
                 break;
             }
             break;

@@ -540,12 +540,24 @@ short const* DisplayClass::Text_Overlap_List(char const* text, int x, int y) con
  *   12/06/1994 JLB : Created.                                                                 *
  *   06/27/1995 JLB : Adjusts tactical map position if necessary.                              *
  *=============================================================================================*/
+/*
+**	Pixel size of the screen area reserved for the tactical view, as last requested. When the
+**	wide view is enabled and the map is smaller than this area, the view is limited to the
+**	map size and the rest of the area is cleared. Static so that it is not part of the saved
+**	map data; it is recalculated by Set_Screen_Layout after a game is loaded.
+*/
+static int ViewAreaWidth = 0;
+static int ViewAreaHeight = 0;
+
 void DisplayClass::Set_View_Dimensions(int x, int y, int width, int height)
 {
+    int lepton_width;
+    int lepton_height;
+
     if (width == -1) {
-        TacLeptonWidth = Pixel_To_Lepton(SeenBuff.Get_Width() - x);
+        lepton_width = Pixel_To_Lepton(SeenBuff.Get_Width() - x);
     } else {
-        TacLeptonWidth = width * CELL_LEPTON_W;
+        lepton_width = width * CELL_LEPTON_W;
     }
 
     // ST - 3/1/2019 12:05PM
@@ -553,12 +565,82 @@ void DisplayClass::Set_View_Dimensions(int x, int y, int width, int height)
     // tabs at the top of the screen
     //
     if (height == -1) {
-        TacLeptonHeight = Pixel_To_Lepton(SeenBuff.Get_Height() - y);
+        lepton_height = Pixel_To_Lepton(SeenBuff.Get_Height() - y);
         // height = (SeenBuff.Get_Height()-y) / CELL_PIXEL_H;
     } else {
-        TacLeptonHeight = height * CELL_LEPTON_H;
+        lepton_height = height * CELL_LEPTON_H;
     }
-    // TacLeptonHeight = height * CELL_LEPTON_H;
+
+    Apply_View_Dimensions(x, y, lepton_width, lepton_height);
+}
+
+/***********************************************************************************************
+ * DisplayClass::Clear_Unused_View_Area -- Clears the part of the view area the map doesn't use *
+ *                                                                                             *
+ *    With the wide view, a small map can leave part of the screen area of the tactical view   *
+ *    unused (see Apply_View_Dimensions). Nothing else draws there, so clear it to black.      *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+void DisplayClass::Clear_Unused_View_Area(void)
+{
+    int view_width = Lepton_To_Pixel(TacLeptonWidth);
+    int view_height = Lepton_To_Pixel(TacLeptonHeight);
+    int right = min(TacPixelX + ViewAreaWidth, LogicPage->Get_Width()) - 1;
+    int bottom = min(TacPixelY + ViewAreaHeight, LogicPage->Get_Height()) - 1;
+
+    if (view_width >= ViewAreaWidth && view_height >= ViewAreaHeight) {
+        return;
+    }
+
+    if (LogicPage->Lock()) {
+        if (TacPixelX + view_width <= right) {
+            LogicPage->Fill_Rect(TacPixelX + view_width, TacPixelY, right, bottom, BLACK);
+        }
+        if (TacPixelY + view_height <= bottom) {
+            LogicPage->Fill_Rect(TacPixelX, TacPixelY + view_height, right, bottom, BLACK);
+        }
+        LogicPage->Unlock();
+    }
+}
+
+/***********************************************************************************************
+ * DisplayClass::Set_View_Pixel_Size -- Sets the tactical display size in pixels.              *
+ *                                                                                             *
+ *    Like Set_View_Dimensions, but the size is given in pixels so that the view can fill an   *
+ *    area that is not a whole number of cells wide (used by the wide view).                   *
+ *                                                                                             *
+ * INPUT:   x,y            -- Upper left corner of the view on the screen.                     *
+ *          pixel_width    -- Width of the view in pixels.                                     *
+ *          pixel_height   -- Height of the view in pixels.                                    *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+void DisplayClass::Set_View_Pixel_Size(int x, int y, int pixel_width, int pixel_height)
+{
+    Apply_View_Dimensions(x, y, Pixel_To_Lepton(max(pixel_width, 0)), Pixel_To_Lepton(max(pixel_height, 0)));
+}
+
+void DisplayClass::Apply_View_Dimensions(int x, int y, int lepton_width, int lepton_height)
+{
+    ViewAreaWidth = Lepton_To_Pixel(lepton_width);
+    ViewAreaHeight = Lepton_To_Pixel(lepton_height);
+
+    /*
+    **	A view that is larger than the map would show cells outside of the map (cell numbers
+    **	would wrap around to the next row). This cannot happen at 640x400, but it can with the
+    **	wide view, so limit the view to the map size there. The size comes from the scenario
+    **	file, so it is bounded to the largest map before use.
+    */
+    if (Wide_View_Enabled() && MapCellWidth > 0 && MapCellHeight > 0) {
+        lepton_width = min(lepton_width, min(MapCellWidth, MAP_CELL_W) * CELL_LEPTON_W);
+        lepton_height = min(lepton_height, min(MapCellHeight, MAP_CELL_H) * CELL_LEPTON_H);
+    }
+
+    TacLeptonWidth = lepton_width;
+    TacLeptonHeight = lepton_height;
 
     /*
     **	Adjust the tactical cell if it is now in an invalid position
@@ -1894,6 +1976,10 @@ void DisplayClass::Draw_It(bool forced)
     if (IsToRedraw || forced) {
         BStart(BENCH_TACTICAL);
         IsToRedraw = false;
+
+        if (forced) {
+            Clear_Unused_View_Area();
+        }
 
         /*
         **	In rubber band mode, mark all cells under the "rubber band" to be
@@ -3490,6 +3576,24 @@ void DisplayClass::Mouse_Right_Press(void)
  *   02/24/1995 JLB : Created.                                                                 *
  *   07/05/1995 JLB : Removed pop up help text for shadow and terrain after #3.                *
  *=============================================================================================*/
+/*
+**	Fetches the mouse shape for a move order. While the attack move key is held down and at
+**	least one of the selected objects can attack move, the attack cursor is shown.
+*/
+static MouseType Move_Mouse_Shape(void)
+{
+#ifndef REMASTER_BUILD
+    if (Keyboard->Down(OptionsClass::KeyAttackMove)) {
+        for (int i = 0; i < CurrentObject.Count(); ++i) {
+            if (CurrentObject[i]->Is_Techno() && ((TechnoClass*)CurrentObject[i])->Can_Attack_Move()) {
+                return MOUSE_CAN_ATTACK;
+            }
+        }
+    }
+#endif
+    return MOUSE_CAN_MOVE;
+}
+
 void DisplayClass::Mouse_Left_Up(CELL cell, bool shadow, ObjectClass* object, ActionType action, bool wsmall)
 {
     IsTentative = false;
@@ -3588,7 +3692,7 @@ void DisplayClass::Mouse_Left_Up(CELL cell, bool shadow, ObjectClass* object, Ac
             // Fall into next case for non aircraft object types.
 
         default:
-            Set_Default_Mouse(MOUSE_CAN_MOVE, wsmall);
+            Set_Default_Mouse(Move_Mouse_Shape(), wsmall);
             break;
         }
     } else {
@@ -3624,7 +3728,7 @@ void DisplayClass::Mouse_Left_Up(CELL cell, bool shadow, ObjectClass* object, Ac
             break;
 
         case ACTION_MOVE:
-            Set_Default_Mouse(MOUSE_CAN_MOVE, wsmall);
+            Set_Default_Mouse(Move_Mouse_Shape(), wsmall);
             break;
 
         case ACTION_GUARD_AREA:
@@ -5090,4 +5194,77 @@ ActionType Best_Object_Action(const ObjectClass* object)
 ActionType Best_Object_Action(CELL cell)
 {
     return Best_Object_Action(CurrentObject.Raw(), cell);
+}
+/***********************************************************************************************
+ * Wide view support.                                                                          *
+ *                                                                                             *
+ *    The game is drawn at 640x400. With [Video] GameWidth and GameHeight set, the screen      *
+ *    buffers are allocated at that larger size (PlayScreenWidth x PlayScreenHeight). Menus,   *
+ *    movies and dialogs keep using the top-left 640x400 of the buffers, and only that part is *
+ *    shown on the screen. During a single player or skirmish game the whole buffer is used    *
+ *    and shown: the tactical view gets larger and the right-hand interface (radar, sidebar,   *
+ *    power bar, tabs) moves to the right edge of the screen.                                  *
+ *=============================================================================================*/
+
+/*
+**	Is the wide view enabled at all? When it is not, every function below leaves the original
+**	640x400 behaviour unchanged.
+*/
+bool Wide_View_Enabled(void)
+{
+    return PlayScreenWidth != ScreenWidth || PlayScreenHeight != ScreenHeight;
+}
+
+/*
+**	How far the right-hand interface is moved to the right compared to the 640x400 layout.
+**	It is zero in the menus and whenever the wide view is not in use.
+*/
+int Right_Column_Shift(void)
+{
+    return max(SeenBuff.Get_Width() - 320 * RESFACTOR, 0);
+}
+
+/*
+**	Switches the screen between the menu size (640x400) and the game size. Call it with true
+**	just before a game is first drawn and with false before any movie, score screen or menu
+**	that is drawn at 640x400. The tactical view stays centered on the same spot of the map.
+**	Network games always use 640x400 since some of their dialogs assume that size.
+*/
+void Set_Play_Screen(bool play)
+{
+    if (!Wide_View_Enabled()) {
+        return;
+    }
+
+    bool large = play && (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH);
+    int width = large ? PlayScreenWidth : ScreenWidth;
+    int height = large ? PlayScreenHeight : ScreenHeight;
+
+    COORDINATE center = 0;
+    if (Map.TacLeptonWidth > 0 && Map.TacLeptonHeight > 0 && Map.MapCellWidth > 0) {
+        center = XY_Coord(Coord_X(Map.TacticalCoord) + Map.TacLeptonWidth / 2,
+                          Coord_Y(Map.TacticalCoord) + Map.TacLeptonHeight / 2);
+    }
+
+    if (SeenBuff.Get_Width() != width || SeenBuff.Get_Height() != height) {
+        Hide_Mouse();
+        VisiblePage.Clear();
+        HiddenPage.Clear();
+        SeenBuff.Attach(&VisiblePage, 0, 0, width, height);
+        HidPage.Attach(&HiddenPage, 0, 0, width, height);
+        Set_Video_Present_Size(width, height);
+        WindowList[WINDOW_MAIN][WINDOWWIDTH] = width;
+        WindowList[WINDOW_MAIN][WINDOWHEIGHT] = height;
+        if (Window == WINDOW_MAIN) {
+            Change_Window(WINDOW_MAIN);
+        }
+        Options.Adjust_Variables_For_Resolution();
+        Show_Mouse();
+    }
+
+    Map.Set_Screen_Layout();
+    if (center != 0) {
+        Map.Center_Map(center);
+    }
+    Map.Flag_To_Redraw(true);
 }

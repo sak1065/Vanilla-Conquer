@@ -1090,7 +1090,7 @@ short const* AircraftClass::Overlap_List(bool redraw) const
     if (redraw || Height != 0) {
 #ifdef PARTIAL
         Rect rect;
-        if (!IsSelected && Class->DimensionData != NULL && Class->IsFixedWing) {
+        if (!Has_Overhead_Graphics() && Class->DimensionData != NULL && Class->IsFixedWing) {
             int shapenum = min(Shape_Number(), Get_Build_Frame_Count(Class->Get_Image_Data()) - 1);
             if (!Class->DimensionData[shapenum].Is_Valid()) {
                 Class->DimensionData[shapenum] = Shape_Dimensions(Class->Get_Image_Data(), shapenum);

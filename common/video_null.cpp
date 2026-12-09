@@ -296,3 +296,18 @@ VideoSurface* Video::CreateSurface(int w, int h, GBC_Enum flags)
 {
     return new VideoSurfaceDummy(w, h, flags);
 }
+
+bool Video_Supports_Present_Size()
+{
+    return false;
+}
+
+bool Set_Video_Present_Size(int w, int h)
+{
+    return false;
+}
+
+bool Get_Video_Display_Size(int& w, int& h)
+{
+    return false;
+}

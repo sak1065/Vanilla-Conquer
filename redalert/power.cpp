@@ -146,6 +146,21 @@ void PowerClass::One_Time(void)
 }
 
 /***********************************************************************************************
+ * PowerClass::Set_Screen_Layout -- Moves the power bar along with the sidebar.                *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+void PowerClass::Set_Screen_Layout(void)
+{
+    RadarClass::Set_Screen_Layout();
+
+    PowerButton.X = POWER_X * RESFACTOR + Right_Column_Shift();
+    IsToRedraw = true;
+}
+
+/***********************************************************************************************
  * PowerClass::Draw_It -- Renders the power bar graphic.                                       *
  *                                                                                             *
  *    This routine will draw the power bar graphic to the LogicPage.                           *
@@ -165,6 +180,7 @@ void PowerClass::Draw_It(bool complete)
 {
     static int _modtable[] = {0, -1, 0, 1, 0, -1, -2, -1, 0, 1, 2, 1, 0};
     bool dosmode = (RESFACTOR == 1);
+    int shift = Right_Column_Shift();
 
     if (complete || IsToRedraw) {
         BStart(BENCH_POWER);
@@ -184,7 +200,7 @@ void PowerClass::Draw_It(bool complete)
                 //LTGREY);
                 CC_Draw_Shape(PowerBarShape,
                               0,
-                              240 * RESFACTOR,
+                              240 * RESFACTOR + shift,
                               88 * RESFACTOR,
                               WINDOW_MAIN,
                               flags | SHAPE_NORMAL | SHAPE_WIN_REL,
@@ -196,7 +212,7 @@ void PowerClass::Draw_It(bool complete)
                     */
                     CC_Draw_Shape(PowerBarShape,
                                   1,
-                                  240 * RESFACTOR,
+                                  240 * RESFACTOR + shift,
                                   (88 * RESFACTOR) + (56 * RESFACTOR),
                                   WINDOW_MAIN,
                                   flags | SHAPE_NORMAL | SHAPE_WIN_REL,
@@ -245,8 +261,10 @@ void PowerClass::Draw_It(bool complete)
                     }
                     bottom = (175 * RESFACTOR) + 1;
 
-                    LogicPage->Fill_Rect(245 * RESFACTOR, bottom - power_height, 245 * RESFACTOR + 1, bottom, color2);
-                    LogicPage->Fill_Rect(246 * RESFACTOR, bottom - power_height, 246 * RESFACTOR + 1, bottom, color1);
+                    LogicPage->Fill_Rect(
+                        245 * RESFACTOR + shift, bottom - power_height, 245 * RESFACTOR + 1 + shift, bottom, color2);
+                    LogicPage->Fill_Rect(
+                        246 * RESFACTOR + shift, bottom - power_height, 246 * RESFACTOR + 1 + shift, bottom, color1);
                 }
 
                 /*
@@ -254,7 +272,7 @@ void PowerClass::Draw_It(bool complete)
                 */
                 CC_Draw_Shape(PowerShape,
                               0,
-                              (POWER_X * RESFACTOR) + RESFACTOR,
+                              (POWER_X * RESFACTOR) + RESFACTOR + shift,
                               bottom - (drain_height + (2 * RESFACTOR)),
                               WINDOW_MAIN,
                               flags | SHAPE_NORMAL,

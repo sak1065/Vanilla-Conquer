@@ -65,6 +65,22 @@ void Get_Video_Scale(float& x, float& y);
 void Set_Video_Cursor_Clip(bool clipped);
 void Move_Video_Mouse(float xrel, float yrel);
 void Get_Video_Mouse(int& x, int& y);
+void Video_Window_To_Game(int& x, int& y);
+void Video_Window_Resized();
+
+/*
+** Shows only the top left w by h pixels of the screen buffer, scaled to the window. This lets a
+** screen buffer larger than 640x400 show the 640x400 menus. Returns false if the video backend
+** can't do this, in which case the whole buffer is always shown.
+*/
+bool Video_Supports_Present_Size();
+bool Set_Video_Present_Size(int w, int h);
+
+/*
+** Size of the window the game will open (the desktop size for borderless fullscreen), in the
+** units the window system uses (points on macOS). Returns false if it isn't known.
+*/
+bool Get_Video_Display_Size(int& w, int& h);
 void Toggle_Video_Fullscreen();
 void Reset_Video_Mode();
 unsigned Get_Free_Video_Memory();

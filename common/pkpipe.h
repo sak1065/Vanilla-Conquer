@@ -56,6 +56,7 @@ public:
     } CryptControl;
 
     PKPipe(CryptControl control, RandomStraw& rnd);
+    virtual ~PKPipe(void);
 
     virtual void Put_To(Pipe* pipe);
     virtual void Put_To(Pipe& pipe)

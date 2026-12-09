@@ -317,6 +317,9 @@ void Self_Regulate(void);
 /*
 **	DISPLAY.CPP
 */
+bool Wide_View_Enabled(void);
+int Right_Column_Shift(void);
+void Set_Play_Screen(bool play);
 ObjectClass* Best_Object_With_Action(DynamicVectorClass<ObjectClass*>& objects, const ObjectClass* object);
 ObjectClass* Best_Object_With_Action(DynamicVectorClass<ObjectClass*>& objects, CELL cell);
 

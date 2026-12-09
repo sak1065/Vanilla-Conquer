@@ -63,6 +63,12 @@ class CarryoverClass;
 #else
 #define GBUFF_INIT_WIDTH  640
 #define GBUFF_INIT_HEIGHT 400
+
+/*
+**	Largest screen size during play ([Video] GameWidth and GameHeight).
+*/
+#define MAX_PLAY_SCREEN_WIDTH  2560
+#define MAX_PLAY_SCREEN_HEIGHT 1600
 #endif
 
 extern char _staging_buffer[32000];
@@ -140,6 +146,8 @@ extern GraphicViewPortClass SeenBuff;
 extern GraphicBufferClass SysMemPage;
 extern int ScreenWidth;
 extern int ScreenHeight;
+extern int PlayScreenWidth;
+extern int PlayScreenHeight;
 extern GraphicBufferClass ModeXBuff;
 
 /*

@@ -337,6 +337,7 @@ public:
     virtual int Mission_Guard(void);
     virtual int Mission_Hunt(void);
     virtual int Mission_Guard_Area(void);
+    virtual int Mission_Attack_Move(void);
 
 /*
 **	Scenario and debug support.

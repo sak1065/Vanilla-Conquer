@@ -178,6 +178,14 @@ WWMouseClass* WWMouse = NULL;
 GraphicBufferClass SysMemPage(320, 200, (void*)NULL);
 int ScreenWidth = GBUFF_INIT_WIDTH;
 int ScreenHeight = GBUFF_INIT_HEIGHT;
+
+/*
+**	Size of the screen buffers and of the screen during play. It is larger than the original
+**	screen size when a larger game screen was asked for ([Video] GameWidth and GameHeight); the
+**	menus then use the top left part of the screen at the original size.
+*/
+int PlayScreenWidth = GBUFF_INIT_WIDTH;
+int PlayScreenHeight = GBUFF_INIT_HEIGHT;
 GraphicBufferClass ModeXBuff;
 bool InMovie = false; // Are we currently playing a VQ movie?
 #ifdef _WIN32

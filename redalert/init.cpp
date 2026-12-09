@@ -57,6 +57,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
+#include "missiontext.h"
 #include "language.h"
 #include "msgbox.h"
 #include "loaddlg.h"
@@ -799,6 +800,14 @@ bool Select_Game(bool fade)
                     } else {
                         Scen.Set_Scenario_Name("SCU01EA.INI");
                     }
+#ifdef VC_DEV_TOOLS
+                    /*
+                    **	Development aid: start a chosen mission (e.g. SCG05EA.INI).
+                    */
+                    if (getenv("VC_SCENARIO") != NULL && strlen(getenv("VC_SCENARIO")) < 13) {
+                        Scen.Set_Scenario_Name(getenv("VC_SCENARIO"));
+                    }
+#endif
                 }
 
                 Session.Type = GAME_NORMAL;
@@ -1171,6 +1180,11 @@ bool Select_Game(bool fade)
     HiddenPage.Clear();
     VisiblePage.Clear();
     Show_Mouse();
+
+    /*
+    **	Switch to the game screen size (only changes anything with the wide view).
+    */
+    Set_Play_Screen(true);
 
     Set_Logic_Page(SeenBuff);
     /*
@@ -2195,6 +2209,12 @@ static void Init_Fonts(void)
     FontLEDPtr = MFCD::Retrieve("LED.FNT");
     VCRFontPtr = MFCD::Retrieve("VCR.FNT");
     TypeFontPtr = MFCD::Retrieve("8POINT.FNT"); //("TYPE.FNT"); //VG 10/17/96
+
+    /*
+    **	The translated mission briefings and messages are drawn with this font. It needs the
+    **	letters of the translation that the game font doesn't have.
+    */
+    GradFont6Ptr = Add_Translation_Glyphs(GradFont6Ptr, CCFileClass("GRAD6FNT.FNT").Size());
 }
 
 /***********************************************************************************************
@@ -2683,6 +2703,7 @@ static void Init_Bulk_Data(void)
             TutorialText[index] = strdup(buffer);
         }
     }
+    Translate_Tutorial_Text(TutorialText, ARRAY_SIZE(TutorialText));
 
     /*
     **	Perform one-time game system initializations.

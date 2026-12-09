@@ -132,6 +132,7 @@
 
 #include "function.h"
 #include "utracker.h"
+#include "common/settings.h"
 
 /***************************************************************************
 **	Cloaking control values.
@@ -1146,11 +1147,7 @@ void TechnoClass::Draw_It(int x, int y, WindowNumberType window) const
     int width, height;
     Class_Of().Dimensions(width, height);
 
-    const bool show_health_bar =
-        (Strength > 0) && !Is_Cloaked(PlayerPtr)
-        && (Is_Selected_By_Player()
-            || ((Rule.HealthBarDisplayMode == RulesClass::HB_DAMAGED) && (Strength < Techno_Type_Class()->MaxStrength))
-            || (Rule.HealthBarDisplayMode == RulesClass::HB_ALWAYS));
+    const bool show_health_bar = Is_Health_Bar_Visible();
 
     /*
     **	Draw the selected object graphic.
@@ -1242,14 +1239,114 @@ void TechnoClass::Draw_It(int x, int y, WindowNumberType window) const
         }
     }
 
-    // MBL 04.21.2020
-    bool selected = Is_Selected_By_Player() || Rule.ResourceBarDisplayMode == RulesClass::RB_ALWAYS;
-    // if ((window == WINDOW_VIRTUAL) || (Is_Selected_By_Player() && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 <<
-    // (PlayerPtr->Class->House))))))
-    if ((window == WINDOW_VIRTUAL)
-        || (selected && (House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)))))) {
+    if ((window == WINDOW_VIRTUAL) || Is_Pips_Visible()) {
         Draw_Pips((x - lx) + 5, y + ly - 3, window);
     }
+}
+
+/***********************************************************************************************
+ * TechnoClass::Can_Attack_Move -- Can this object be given an attack move order?              *
+ *                                                                                             *
+ *    Attack move is supported for armed ground units, infantry and vessels. Other objects     *
+ *    get a normal move order instead.                                                         *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  bool; Can this object attack move?                                                 *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+bool TechnoClass::Can_Attack_Move(void) const
+{
+    return Is_Foot() && What_Am_I() != RTTI_AIRCRAFT && Is_Weapon_Equipped();
+}
+
+/***********************************************************************************************
+ * TechnoClass::Is_Health_Bar_Visible -- Should the health bar be drawn over this object?      *
+ *                                                                                             *
+ *    The health bar is always drawn for selected objects. Depending on the health bar         *
+ *    display mode (Remaster client setting or the HealthBars option in the setup INI), it     *
+ *    is also drawn for damaged objects or for every object.                                   *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  bool; Should the health bar be drawn?                                              *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+bool TechnoClass::Is_Health_Bar_Visible(void) const
+{
+    if (Strength <= 0 || Is_Cloaked(PlayerPtr)) {
+        return false;
+    }
+
+    if (Is_Selected_By_Player()) {
+        return true;
+    }
+
+    /*
+    **	The bar is drawn above the object, so it can stick out of the shroud while the object
+    **	itself is still hidden under it. Only show it for other players' objects that stand in a
+    **	fully revealed cell, so that it never gives away what the shroud hides.
+    */
+    if (!Is_Owned_By_Player() && !Debug_Unshroud && !Map[Center_Coord()].Is_Visible(PlayerPtr)) {
+        return false;
+    }
+
+#ifdef REMASTER_BUILD
+    bool damaged_mode = (Rule.HealthBarDisplayMode == RulesClass::HB_DAMAGED);
+    bool always_mode = (Rule.HealthBarDisplayMode == RulesClass::HB_ALWAYS);
+#else
+    bool damaged_mode = (Settings.Options.HealthBars == SettingsClass::HEALTHBARS_DAMAGED);
+    bool always_mode = (Settings.Options.HealthBars == SettingsClass::HEALTHBARS_ALWAYS);
+#endif
+
+    return always_mode || (damaged_mode && Strength < Techno_Type_Class()->MaxStrength);
+}
+
+/***********************************************************************************************
+ * TechnoClass::Is_Pips_Visible -- Should the pips (cargo, ore load etc.) be drawn?            *
+ *                                                                                             *
+ *    Pips are only shown for objects the player owns, is allied with or has spied upon.       *
+ *    Normally the object must be selected too, unless the "always show" mode is active.       *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  bool; Should the pips be drawn?                                                    *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+bool TechnoClass::Is_Pips_Visible(void) const
+{
+#ifdef REMASTER_BUILD
+    bool always_mode = (Rule.ResourceBarDisplayMode == RulesClass::RB_ALWAYS);
+#else
+    bool always_mode = Settings.Options.AlwaysShowPips;
+#endif
+
+    if (!Is_Selected_By_Player() && !always_mode) {
+        return false;
+    }
+
+    return House->Is_Ally(PlayerPtr) || (Spied_By() & (1 << (PlayerPtr->Class->House)));
+}
+
+/***********************************************************************************************
+ * TechnoClass::Has_Overhead_Graphics -- Is anything drawn around the object's shape?          *
+ *                                                                                             *
+ *    The selection box, health bar and pips extend beyond the object's shape. The partial     *
+ *    redraw logic uses this to refresh a large enough area so that these graphics do not      *
+ *    leave trails behind or get drawn over themselves.                                        *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  bool; Does the object draw anything outside its shape?                             *
+ *                                                                                             *
+ * WARNINGS:   none                                                                            *
+ *=============================================================================================*/
+bool TechnoClass::Has_Overhead_Graphics(void) const
+{
+    return Is_Selected_By_Player() || Is_Health_Bar_Visible() || Is_Pips_Visible();
 }
 
 /***********************************************************************************************
@@ -3494,8 +3591,17 @@ bool TechnoClass::Evaluate_Object(ThreatType method,
     {
         assert(IsActive);
 
+#ifndef REMASTER_BUILD
+        /*
+        **	Turn a movement order into an attack move order if the attack move key is held down.
+        */
+        if (mission == MISSION_MOVE && Keyboard->Down(OptionsClass::KeyAttackMove) && Can_Attack_Move()) {
+            mission = MISSION_ATTACK_MOVE;
+        }
+#endif
+
         if (AllowVoice) {
-            if (mission == MISSION_ATTACK) {
+            if (mission == MISSION_ATTACK || mission == MISSION_ATTACK_MOVE) {
                 Response_Attack();
             } else {
                 Response_Move();

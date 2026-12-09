@@ -382,6 +382,7 @@ void Main_Game(int argc, char* argv[])
         **	Scenario is done; fade palette to black
         */
         BlackPalette.Set(FADE_PALETTE_SLOW);
+        Set_Play_Screen(false);
         VisiblePage.Clear();
 
         /*
@@ -2377,6 +2378,15 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
     if (Debug_Map) {
         return;
     }
+
+#ifdef VC_DEV_TOOLS
+    /*
+    **	Development aid: skip all movies when VC_NOMOVIES is set.
+    */
+    if (getenv("VC_NOMOVIES") != NULL) {
+        return;
+    }
+#endif
 #ifdef CHEAT_KEYS
 //	Mono_Printf("A\n");
 #endif // CHEAT_KEYS
@@ -2405,6 +2415,15 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
 #endif // CHEAT_KEYS
             return;
         }
+        /*
+        **	Movies are drawn at 640x400. If the wide view is in use (a movie started by a
+        **	trigger during the game), switch to the menu screen size for the movie.
+        */
+        bool was_play_screen = SeenBuff.Get_Width() != ScreenWidth || SeenBuff.Get_Height() != ScreenHeight;
+        if (was_play_screen) {
+            Set_Play_Screen(false);
+        }
+
         /*
         **	Reset the anim control structure.
         */
@@ -2513,6 +2532,10 @@ void Play_Movie(char const* name, ThemeType theme, bool clrscrn, bool immediate)
             BlackPalette.Set();
             BlackPalette.Adjust(0xFF);
             BlackPalette.Set();
+        }
+
+        if (was_play_screen) {
+            Set_Play_Screen(true);
         }
         Show_Mouse();
     }
@@ -3549,17 +3572,30 @@ void Handle_Team(int team, int action)
 void Handle_View(int view, int action)
 {
     if ((unsigned)view < ARRAY_SIZE(Scen.Views)) {
+        /*
+        **	The offsets used below are the center of a 640x400 view. With the wide view the view
+        **	has another size, so the real center of the view is stored instead.
+        */
         if (action == 0) {
 
-            Map.Set_Tactical_Position(
-                Coord_Whole(Cell_Coord(Scen.Views[view] - (MAP_CELL_W * 4 * RESFACTOR) - (5 * RESFACTOR))));
+            if (Wide_View_Enabled()) {
+                Map.Center_Map(Cell_Coord(Scen.Views[view]));
+            } else {
+                Map.Set_Tactical_Position(
+                    Coord_Whole(Cell_Coord(Scen.Views[view] - (MAP_CELL_W * 4 * RESFACTOR) - (5 * RESFACTOR))));
+            }
 
             /*
             ** Win95 scrolling logic cant handle just jumps in screen position so redraw the lot.
             */
             Map.Flag_To_Redraw(true);
         } else {
-            Scen.Views[view] = Coord_Cell(Map.TacticalCoord) + (MAP_CELL_W * 4 * RESFACTOR) + (5 * RESFACTOR);
+            if (Wide_View_Enabled()) {
+                Scen.Views[view] = Coord_Cell(XY_Coord(Coord_X(Map.TacticalCoord) + Map.TacLeptonWidth / 2,
+                                                       Coord_Y(Map.TacticalCoord) + Map.TacLeptonHeight / 2));
+            } else {
+                Scen.Views[view] = Coord_Cell(Map.TacticalCoord) + (MAP_CELL_W * 4 * RESFACTOR) + (5 * RESFACTOR);
+            }
         }
     }
 }
@@ -4512,13 +4548,13 @@ void Shake_The_Screen(int shakes, HousesType house)
         } while (newyoff == oldyoff);
         switch (newyoff) {
         case -1:
-            HidPage.Blit(SeenPage, 0, 2, 0, 0, 640, 398);
+            HidPage.Blit(SeenPage, 0, 2, 0, 0, HidPage.Get_Width(), HidPage.Get_Height() - 2);
             break;
         case 0:
             HidPage.Blit(SeenPage);
             break;
         case 1:
-            HidPage.Blit(SeenPage, 0, 0, 0, 2, 640, 398);
+            HidPage.Blit(SeenPage, 0, 0, 0, 2, HidPage.Get_Width(), HidPage.Get_Height() - 2);
             break;
         }
         Frame_Limiter();

@@ -370,7 +370,7 @@ bool TEventClass::operator()(TDEventClass& td,
         **	Verify that the structure has been built.
         */
         case TEVENT_BUILDING_EXISTS:
-            if ((hptr->ActiveBScan & (1 << Data.Structure)) == 0)
+            if ((hptr->ActiveBScan & Structure_Flag(Data.Structure)) == 0)
                 return (false);
             //				if (hptr->Get_Quantity(Data.Structure) == 0) return(false);
             break;

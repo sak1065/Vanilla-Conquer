@@ -1670,7 +1670,7 @@ short const* InfantryClass::Overlap_List(bool) const
         **	been calculated then use them, otherwise, use the default large rectangle
         **	previously created.
         */
-        if (Height == 0 && !Is_Selected_By_Player() && redraw && Class->DimensionData != NULL) {
+        if (Height == 0 && !Has_Overhead_Graphics() && redraw && Class->DimensionData != NULL) {
             int shapenum = Shape_Number();
             if (!Class->DimensionData[shapenum].Is_Valid()) {
                 Class->DimensionData[shapenum] = Shape_Dimensions(Get_Image_Data(), shapenum);
@@ -2476,9 +2476,9 @@ TARGET InfantryClass::Greatest_Threat(ThreatType threat) const
 
     /*
     **	Special hack to make Tanya not auto-fire if controlled by a
-    **	human player.
+    **	human player, unless she was explicitly ordered to attack move.
     */
-    if (*this == INFANTRY_TANYA && House->IsHuman) {
+    if (*this == INFANTRY_TANYA && House->IsHuman && Mission != MISSION_ATTACK_MOVE) {
         return (TARGET_NONE);
     }
 
@@ -4136,7 +4136,7 @@ void InfantryClass::Movement_AI(void)
 
                 if (Can_Enter_Cell(acell) != MOVE_OK) {
 
-                    if ((Mission == MISSION_MOVE || Mission == MISSION_ENTER)
+                    if ((Mission == MISSION_MOVE || Mission == MISSION_ENTER || Mission == MISSION_ATTACK_MOVE)
                         && !IsTethered /*&& House->IsHuman*/ && Distance(NavCom) < Rule.CloseEnoughDistance) {
                         Assign_Destination(TARGET_NONE);
                     } else {

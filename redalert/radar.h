@@ -66,6 +66,7 @@ public:
     */
     virtual void One_Time(void);   // One-time inits
     virtual void Init_Clear(void); // Clears all to known state
+    virtual void Set_Screen_Layout(void);
 
     virtual void Flag_Cell(CELL cell);
     virtual bool Map_Cell(CELL cell,

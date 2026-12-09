@@ -3,6 +3,9 @@
 #include "ini.h"
 #include "miscasm.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+
 SettingsClass Settings;
 
 SettingsClass::SettingsClass()
@@ -15,6 +18,9 @@ SettingsClass::SettingsClass()
     Mouse.ControllerEnabled = false;
     Mouse.ControllerPointerSpeed = 10;
     Options.MouseWheelScrolling = true;
+    Options.HealthBars = HEALTHBARS_SELECTED;
+    Options.AlwaysShowPips = false;
+    Language.Language = "English";
 
     /*
     ** Video settings
@@ -28,9 +34,13 @@ SettingsClass::SettingsClass()
     Video.BoxingAspectRatio = "16:10";
     Video.FrameLimit = 120;
     Video.InterpolationMode = 2;
+    Video.IntegerScaling = false;
+    Video.GameWidth = 0;
+    Video.GameHeight = 0;
+    Video.GameScale = 0.0f;
     Video.HardwareCursor = false;
     Video.DOSMode = false;
-    Video.Scaler = "nearest";
+    Video.Scaler = "sharp";
     Video.Driver = "default";
     Video.PixelFormat = "default";
 }
@@ -53,6 +63,20 @@ void SettingsClass::Load(INIClass& ini)
     Options.MouseWheelScrolling = ini.Get_Bool("Mouse", "MouseWheelScrolling", Options.MouseWheelScrolling);
 
     /*
+    ** Health bar and pip display.
+    */
+    ini.Get_String("Options", "HealthBars", "Selected", buf, sizeof(buf));
+    if (!stricmp(buf, "Always")) {
+        Options.HealthBars = HEALTHBARS_ALWAYS;
+    } else if (!stricmp(buf, "Damaged")) {
+        Options.HealthBars = HEALTHBARS_DAMAGED;
+    } else {
+        Options.HealthBars = HEALTHBARS_SELECTED;
+    }
+    Options.AlwaysShowPips = ini.Get_Bool("Options", "AlwaysShowPips", Options.AlwaysShowPips);
+    Language.Language = ini.Get_String("Language", "Language", Language.Language);
+
+    /*
     ** Video settings
     */
     Video.WindowWidth = ini.Get_Int("Video", "WindowWidth", Video.WindowWidth);
@@ -66,6 +90,17 @@ void SettingsClass::Load(INIClass& ini)
     Video.HardwareCursor = ini.Get_Bool("Video", "HardwareCursor", Video.HardwareCursor);
     Video.DOSMode = ini.Get_Bool("Video", "DOSMode", Video.DOSMode);
     Video.Scaler = ini.Get_String("Video", "Scaler", Video.Scaler);
+    Video.IntegerScaling = ini.Get_Bool("Video", "IntegerScaling", Video.IntegerScaling);
+    Video.GameWidth = ini.Get_Int("Video", "GameWidth", Video.GameWidth);
+    Video.GameHeight = ini.Get_Int("Video", "GameHeight", Video.GameHeight);
+    {
+        /*
+        ** Written as a decimal number, e.g. 1.5. Anything outside 1 to 8 turns it off.
+        */
+        std::string scale = ini.Get_String("Video", "GameScale", "0");
+        float value = (float)strtod(scale.c_str(), NULL);
+        Video.GameScale = (value >= 1.0f && value <= 8.0f) ? value : 0.0f;
+    }
     Video.Driver = ini.Get_String("Video", "Driver", Video.Driver);
     Video.PixelFormat = ini.Get_String("Video", "PixelFormat", Video.PixelFormat);
 
@@ -103,6 +138,18 @@ void SettingsClass::Save(INIClass& ini)
     ini.Put_Bool("Mouse", "MouseWheelScrolling", Options.MouseWheelScrolling);
 
     /*
+    ** Health bar and pip display.
+    */
+    ini.Put_String("Options",
+                   "HealthBars",
+                   Options.HealthBars == HEALTHBARS_ALWAYS
+                       ? "Always"
+                       : (Options.HealthBars == HEALTHBARS_DAMAGED ? "Damaged" : "Selected"));
+    ini.Put_Bool("Options", "AlwaysShowPips", Options.AlwaysShowPips);
+
+    ini.Put_String("Language", "Language", Language.Language);
+
+    /*
     ** Video settings
     */
     ini.Put_Int("Video", "WindowWidth", Video.WindowWidth);
@@ -116,6 +163,14 @@ void SettingsClass::Save(INIClass& ini)
     ini.Put_Bool("Video", "HardwareCursor", Video.HardwareCursor);
     ini.Put_Bool("Video", "DOSMode", Video.DOSMode);
     ini.Put_String("Video", "Scaler", Video.Scaler);
+    ini.Put_Bool("Video", "IntegerScaling", Video.IntegerScaling);
+    ini.Put_Int("Video", "GameWidth", Video.GameWidth);
+    ini.Put_Int("Video", "GameHeight", Video.GameHeight);
+    {
+        char scale[32];
+        snprintf(scale, sizeof(scale), "%g", Video.GameScale);
+        ini.Put_String("Video", "GameScale", scale);
+    }
     ini.Put_String("Video", "Driver", Video.Driver);
     ini.Put_String("Video", "PixelFormat", Video.PixelFormat);
 

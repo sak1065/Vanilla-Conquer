@@ -3463,7 +3463,7 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
 {
     assert(Houses.ID(this) == ID);
 
-    int bflag = 1L << btype;
+    unsigned bflag = Structure_Flag(btype);
     for (HousesType index = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
         HouseClass* house = HouseClass::As_Pointer(index);
 
@@ -6732,7 +6732,7 @@ void HouseClass::Tracking_Add(TechnoClass const* techno)
         CurBuildings++;
         building = ((BuildingTypeClass const&)techno->Class_Of()).Type;
         BQuantity[building]++;
-        BScan |= (1L << building);
+        BScan |= Structure_Flag(building);
         if (Session.Type == GAME_INTERNET) {
             BuildingTotals.Increment_Unit_Total(techno->Class_Of().ID);
         }
@@ -7074,12 +7074,12 @@ void HouseClass::Recalc_Attributes(void)
     for (index = 0; index < Buildings.Count(); index++) {
         BuildingClass const* building = Buildings.Ptr(index);
         if (building->Class->Type < 32) {
-            building->House->BScan |= (1L << building->Class->Type);
+            building->House->BScan |= Structure_Flag(building->Class->Type);
             if (building->IsLocked
                 && (Session.Type != GAME_NORMAL || !building->House->IsHuman || building->IsDiscoveredByPlayer)) {
                 if (!building->IsInLimbo) {
-                    building->House->ActiveBScan |= (1L << building->Class->Type);
-                    building->House->OldBScan |= (1L << building->Class->Type);
+                    building->House->ActiveBScan |= Structure_Flag(building->Class->Type);
+                    building->House->OldBScan |= Structure_Flag(building->Class->Type);
                 }
             }
         }

@@ -1155,8 +1155,8 @@ bool BuildingClass::Unlimbo(COORDINATE coord, DirType dir)
         **	Ensure that the owning house knows about the
         **	new object.
         */
-        House->BScan |= (1L << Class->Type);
-        House->ActiveBScan |= (1L << Class->Type);
+        House->BScan |= Structure_Flag(Class->Type);
+        House->ActiveBScan |= Structure_Flag(Class->Type);
 
         /*
         **	Recalculate the center point of the house's base.

@@ -114,7 +114,8 @@ public:
     virtual void Init_Clear(void);                  // Clears all to known state
     virtual void Init_IO(void);                     // Inits button list
     virtual void Init_Theater(TheaterType theater); // Theater-specific inits
-    void Reload_Sidebar(void);                      // Loads house-specific sidebar art
+    virtual void Set_Screen_Layout(void);
+    void Reload_Sidebar(void); // Loads house-specific sidebar art
 
     virtual void AI(KeyNumType& input, int x, int y);
     virtual void Draw_It(bool complete);
@@ -129,6 +130,66 @@ public:
     bool Sidebar_Click(KeyNumType& input, int x, int y);
     void Recalc(void);
     bool Factory_Link(int factory, RTTIType type, int id);
+
+    /*
+    **	Production queue for the player's infantry, vehicles, aircraft and vessels. Clicking on a
+    **	sidebar icon while its factory is busy adds the object to the queue of that factory type.
+    **	When the factory becomes free, the next queued object is started with a normal PRODUCE
+    **	event. The queue only lives on this computer and is not part of the game state (it is
+    **	neither saved nor sent over the network), so it cannot cause multiplayer desyncs and
+    **	does not change the save game format.
+    */
+    class ProductionQueueClass
+    {
+    public:
+        enum
+        {
+            MAX_QUEUED = 9,        // Maximum number of objects waiting for one factory type.
+            SHIFT_CLICK_COUNT = 5, // Number of objects queued with a shift-click.
+            START_TIMEOUT = 255    // Frames to wait for a PRODUCE event before giving up on it.
+        };
+
+        ProductionQueueClass(void)
+        {
+            Clear();
+        }
+
+        static bool Can_Queue(RTTIType type);
+
+        void Clear(void);
+        int Add(RTTIType type, int id, int count = 1);
+        bool Remove(RTTIType type, int id);
+        int Count(RTTIType type, int id) const;
+        bool Is_Busy(RTTIType type) const;
+        void Production_Event(RTTIType type);
+        void AI(void);
+
+    private:
+        enum
+        {
+            KIND_INFANTRY,
+            KIND_UNIT,
+            KIND_AIRCRAFT,
+            KIND_VESSEL,
+            KIND_COUNT
+        };
+
+        static int Kind_Of(RTTIType type);
+        static RTTIType Type_Of(int kind);
+
+        struct QueueType
+        {
+            int Count;           // Number of objects waiting in the queue.
+            int ID[MAX_QUEUED];  // Object type IDs, in the order they will be produced.
+            bool IsStarting;     // A PRODUCE event for the head of the queue has been sent.
+            int StartingTimeout; // Frame after which a failed start is assumed.
+        } Queue[KIND_COUNT];
+    };
+
+    /*
+    **	Static so that it is not part of the saved sidebar data.
+    */
+    static ProductionQueueClass ProductionQueue;
 
     /*
     **	Each side strip is managed by this class. It handles all strip specific

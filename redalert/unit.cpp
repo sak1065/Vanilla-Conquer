@@ -3169,7 +3169,7 @@ short const* UnitClass::Overlap_List(bool redraw) const
             rect = Class->DimensionData[shapenum] = Shape_Dimensions(Get_Image_Data(), shapenum);
         }
 
-        if (Is_Selected_By_Player()) {
+        if (Has_Overhead_Graphics()) {
             rect = Union(rect, Rect(-15, -15, 30, 30));
         }
 
@@ -3185,7 +3185,7 @@ short const* UnitClass::Overlap_List(bool redraw) const
 
     int size = ICON_PIXEL_W;
 
-    if (redraw && (Is_Selected_By_Player() || IsFiring)) {
+    if (redraw && (Has_Overhead_Graphics() || IsFiring)) {
         size += 24;
     }
     if (Class->IsGigundo || IsAnimAttached) {

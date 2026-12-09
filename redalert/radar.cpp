@@ -170,6 +170,28 @@ void RadarClass::One_Time(void)
 }
 
 /***********************************************************************************************
+ * RadarClass::Set_Screen_Layout -- Keeps the radar at the right edge of the screen.           *
+ *                                                                                             *
+ *    The radar position depends on the screen width, which changes when the wide view        *
+ *    switches between the menus and the game.                                                 *
+ *                                                                                             *
+ * INPUT:   none                                                                               *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *=============================================================================================*/
+void RadarClass::Set_Screen_Layout(void)
+{
+    DisplayClass::Set_Screen_Layout();
+
+    RadX = SeenBuff.Get_Width() - RadWidth;
+#ifdef OBSOLETE
+    RadarButton.X = RadX + RadOffX;
+#else
+    RadarButton.X = RadX;
+#endif
+}
+
+/***********************************************************************************************
  * RadarClass::Init_Clear -- Sets the radar map to a known state.                              *
  *                                                                                             *
  *    This routine is used to initialize the radar map at the start of the scenario. It        *
