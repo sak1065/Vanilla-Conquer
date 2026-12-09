@@ -37,6 +37,7 @@
 #include "common/paths.h"
 #include "common/rawfile.h"
 
+#include <stddef.h>
 #include <string.h>
 #include <string>
 #include <vector>
@@ -360,8 +361,16 @@ public:
         WidthBlock = le16toh(header.WidthBlockOffset);
         HeightBlock = le16toh(header.HeightOffset);
 
-        if (Size < (int)sizeof(header) || Size > file_size || Height <= 0 || OffsetBlock + Count * 2 > Size
-            || WidthBlock + Count > Size || HeightBlock + Count * 2 > Size) {
+        /*
+        **	Set_Font reads the font height and width from the info block. Only the standard layout
+        **	is accepted, where the info block is the end of this header (the game fonts all have
+        **	it), so that Set_Font reads the same MaxHeight that the glyphs are checked against.
+        */
+        int info_block = le16toh(header.InfoBlockOffset);
+
+        if (Size < (int)sizeof(header) || Size > file_size || info_block != (int)offsetof(FontFileHeader, UnknownConst)
+            || Height <= 0 || OffsetBlock + Count * 2 > Size || WidthBlock + Count > Size
+            || HeightBlock + Count * 2 > Size) {
             Count = 0;
             return;
         }
@@ -600,7 +609,8 @@ static void Pack_Glyph(GlyphType const& glyph, std::vector<unsigned char>& data,
  *                                                                                             *
  * INPUT:   font -- The font, as loaded from the game data.                                    *
  *                                                                                             *
- *          size -- The size of the font file, in bytes.                                       *
+ *          size -- The size of the font's data at that address, in bytes (0 if unknown: the   *
+ *                  font is then left unchanged).                                              *
  *                                                                                             *
  * OUTPUT:  The font to use: the patched copy, or the original font if no translation is       *
  *          selected or the font can't be patched.                                             *

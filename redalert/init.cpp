@@ -2212,9 +2212,15 @@ static void Init_Fonts(void)
 
     /*
     **	The translated mission briefings and messages are drawn with this font. It needs the
-    **	letters of the translation that the game font doesn't have.
+    **	letters of the translation that the game font doesn't have. Its size is taken from the
+    **	same mixfile entry as the font data.
     */
-    GradFont6Ptr = Add_Translation_Glyphs(GradFont6Ptr, CCFileClass("GRAD6FNT.FNT").Size());
+    void* font_data = NULL;
+    int font_size = 0;
+    if (!MFCD::Offset("GRAD6FNT.FNT", &font_data, NULL, NULL, &font_size) || font_data != GradFont6Ptr) {
+        font_size = 0;
+    }
+    GradFont6Ptr = Add_Translation_Glyphs(GradFont6Ptr, font_size);
 }
 
 /***********************************************************************************************

@@ -5,6 +5,8 @@ The main focus of Vanilla Conquer is to keep the default out-of-box experience f
 
 Current project goals are tracked as [GitHub issues with the goal label](https://github.com/Vanilla-Conquer/Vanilla-Conquer/issues?q=is%3Aissue+is%3Aopen+label%3Agoal).
 
+The Red Alert changes in this branch (production queue, attack-move, wide view, Turkish mission texts and more) and their settings are described in [IMPROVEMENTS.md](IMPROVEMENTS.md) ([Türkçe](IMPROVEMENTS.tr.md)).
+
 ## Chat with us
 
 There are rooms on multiple platforms for discussion:
