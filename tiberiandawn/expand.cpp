@@ -129,7 +129,7 @@ bool Expansion_Dialog(void)
         char buffer[128];
         CCFileClass file;
 
-        Set_Scenario_Name(buffer, index, SCEN_PLAYER_GDI, SCEN_DIR_EAST, SCEN_VAR_A);
+        Set_Scenario_Name(buffer, sizeof(buffer), index, SCEN_PLAYER_GDI, SCEN_DIR_EAST, SCEN_VAR_A);
         strcat(buffer, ".INI");
         file.Set_Name(buffer);
         if (file.Is_Available()) {
@@ -149,7 +149,7 @@ bool Expansion_Dialog(void)
         char buffer[128];
         CCFileClass file;
 
-        Set_Scenario_Name(buffer, index, SCEN_PLAYER_NOD, SCEN_DIR_EAST, SCEN_VAR_A);
+        Set_Scenario_Name(buffer, sizeof(buffer), index, SCEN_PLAYER_NOD, SCEN_DIR_EAST, SCEN_VAR_A);
         strcat(buffer, ".INI");
         file.Set_Name(buffer);
         if (file.Is_Available()) {
@@ -316,7 +316,7 @@ bool Bonus_Dialog(void)
         char buffer[128];
         CCFileClass file;
 
-        Set_Scenario_Name(buffer, index, SCEN_PLAYER_GDI, SCEN_DIR_EAST, SCEN_VAR_A);
+        Set_Scenario_Name(buffer, sizeof(buffer), index, SCEN_PLAYER_GDI, SCEN_DIR_EAST, SCEN_VAR_A);
         strcat(buffer, ".INI");
         file.Set_Name(buffer);
         if (file.Is_Available()) {
@@ -334,7 +334,7 @@ bool Bonus_Dialog(void)
         char buffer[128];
         CCFileClass file;
 
-        Set_Scenario_Name(buffer, index, SCEN_PLAYER_NOD, SCEN_DIR_EAST, SCEN_VAR_A);
+        Set_Scenario_Name(buffer, sizeof(buffer), index, SCEN_PLAYER_NOD, SCEN_DIR_EAST, SCEN_VAR_A);
         strcat(buffer, ".INI");
         file.Set_Name(buffer);
         if (file.Is_Available()) {

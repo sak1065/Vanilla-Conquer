@@ -2165,16 +2165,17 @@ void VesselClass::Write_INI(CCINIClass& ini)
             char uname[12];
             char buf[128];
 
-            sprintf(uname, "%d", index);
-            sprintf(buf,
-                    "%s,%s,%d,%u,%d,%s,%s",
-                    vessel->House->Class->IniName,
-                    vessel->Class->IniName,
-                    vessel->Health_Ratio() * 256,
-                    Coord_Cell(vessel->Coord),
-                    vessel->PrimaryFacing.Current(),
-                    MissionClass::Mission_Name(vessel->Mission),
-                    vessel->Trigger.Is_Valid() ? vessel->Trigger->Class->IniName : "None");
+            snprintf(uname, sizeof(uname), "%d", index);
+            snprintf(buf,
+                     sizeof(buf),
+                     "%s,%s,%d,%u,%d,%s,%s",
+                     vessel->House->Class->IniName,
+                     vessel->Class->IniName,
+                     vessel->Health_Ratio() * 256,
+                     Coord_Cell(vessel->Coord),
+                     vessel->PrimaryFacing.Current(),
+                     MissionClass::Mission_Name(vessel->Mission),
+                     vessel->Trigger.Is_Valid() ? vessel->Trigger->Class->IniName : "None");
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

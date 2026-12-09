@@ -402,8 +402,8 @@ void OverlayClass::Write_INI(CCINIClass& ini)
         if (cellptr->Overlay != OVERLAY_NONE) {
             char uname[10];
             char buf[128];
-            sprintf(uname, "%03d", index);
-            sprintf(buf, "%s", OverlayTypeClass::As_Reference(cellptr->Overlay).IniName);
+            snprintf(uname, sizeof(uname), "%03d", index);
+            snprintf(buf, sizeof(buf), "%s", OverlayTypeClass::As_Reference(cellptr->Overlay).IniName);
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

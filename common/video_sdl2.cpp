@@ -44,9 +44,11 @@
 #include "wwmouse.h"
 #include "settings.h"
 #include "debugstring.h"
+#include "xbr.h"
 
 #include <SDL.h>
 #include <algorithm>
+#include <string.h>
 
 extern WWKeyboardClass* Keyboard;
 static SDL_Window* window;
@@ -66,6 +68,44 @@ static int sharp_w;
 static int sharp_h;
 static int max_texture_w;
 static int max_texture_h;
+
+/*
+** xBR scaling: the shown part of the game frame is scaled by 2, 3 or 4 with the xBR pixel art
+** scaler, which smooths the edges of units, buildings and other shapes, and is then scaled to the
+** screen with linear filtering. The rows are scaled in bands on several threads. When xBR cannot
+** be used, such as when the screen area is not bigger than the game, the sharp scaler is used.
+*/
+static bool xbr_scaling;
+static XBRScaler* xbr_scaler;
+static uint32_t xbr_palette[256]; // The current palette as 0x00RRGGBB.
+static SDL_Surface* xbr_frame;    // 8-bit copy of the shown frame, with the software cursor on it.
+static SDL_Texture* xbr_texture;
+static int xbr_texture_w;
+static int xbr_texture_h;
+
+static struct
+{
+    SDL_Thread* Threads[7];
+    int Count;
+    bool Started;
+    SDL_sem* Start;
+    SDL_sem* Done;
+    SDL_atomic_t NextBand;
+    bool Quit;
+
+    /*
+    ** The current job.
+    */
+    const uint8_t* Src;
+    int SrcPitch;
+    int Width;
+    int Height;
+    uint32_t* Dst;
+    int DstPitch;
+    int Factor;
+    int BandRows;
+    int Bands;
+} xbr_pool;
 
 /*
 ** The part of the screen buffer that is shown, from its top left corner.
@@ -141,6 +181,7 @@ Uint32 SettingsPixelFormat()
 }
 
 static void Update_HWCursor();
+static void XBR_Release();
 
 static void Update_HWCursor_Settings()
 {
@@ -397,10 +438,15 @@ bool Set_Video_Mode(int w, int h, int bits_per_pixel)
 
     /*
     ** Set requested scaling algorithm. The sharp scaler draws the game texture with nearest
-    ** neighbour and does its own final linear pass.
+    ** neighbour and does its own final linear pass. The xBR scaler falls back to it.
     */
-    sharp_scaling = (SDL_strcasecmp(Settings.Video.Scaler.c_str(), "sharp") == 0);
+    xbr_scaling = (SDL_strcasecmp(Settings.Video.Scaler.c_str(), "xbr") == 0);
+    sharp_scaling = xbr_scaling || (SDL_strcasecmp(Settings.Video.Scaler.c_str(), "sharp") == 0);
     const char* scaler = sharp_scaling ? "nearest" : Settings.Video.Scaler.c_str();
+    if (xbr_scaling && xbr_scaler == nullptr) {
+        xbr_scaler = new XBRScaler();
+        xbr_scaler->Set_Palette(xbr_palette);
+    }
     if (!SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, scaler, SDL_HINT_OVERRIDE)) {
         DBG_WARN("  scaler '%s' is unsupported", Settings.Video.Scaler.c_str());
     } else {
@@ -646,6 +692,8 @@ void Reset_Video_Mode(void)
         sharp_texture = nullptr;
     }
 
+    XBR_Release();
+
     SDL_DestroyRenderer(renderer);
     renderer = nullptr;
 
@@ -822,6 +870,13 @@ void Set_DD_Palette(void* rpalette)
 
     SDL_SetPaletteColors(palette, colors, 0, 256);
 
+    for (int i = 0; i < 256; i++) {
+        xbr_palette[i] = (uint32_t(colors[i].r) << 16) | (uint32_t(colors[i].g) << 8) | colors[i].b;
+    }
+    if (xbr_scaler) {
+        xbr_scaler->Set_Palette(xbr_palette);
+    }
+
     /*
     ** Cursor needs to be updated when palette changes.
     */
@@ -865,6 +920,229 @@ void Wait_Blit(void)
 SurfaceMonitorClass::SurfaceMonitorClass()
 {
     SurfacesRestored = false;
+}
+
+/*
+** Scales bands of rows of the current xBR job until none is left. Runs on the main thread and on
+** the worker threads at the same time.
+*/
+static void XBR_Scale_Bands()
+{
+    for (;;) {
+        int band = SDL_AtomicAdd(&xbr_pool.NextBand, 1);
+        if (band >= xbr_pool.Bands) {
+            break;
+        }
+
+        int first_row = band * xbr_pool.BandRows;
+        xbr_scaler->Scale(xbr_pool.Src,
+                          xbr_pool.SrcPitch,
+                          xbr_pool.Width,
+                          xbr_pool.Height,
+                          xbr_pool.Dst,
+                          xbr_pool.DstPitch,
+                          xbr_pool.Factor,
+                          first_row,
+                          std::min(first_row + xbr_pool.BandRows, xbr_pool.Height));
+    }
+}
+
+static int SDLCALL XBR_Worker(void*)
+{
+    for (;;) {
+        SDL_SemWait(xbr_pool.Start);
+        if (xbr_pool.Quit) {
+            return 0;
+        }
+        XBR_Scale_Bands();
+        SDL_SemPost(xbr_pool.Done);
+    }
+}
+
+static void XBR_Start_Threads()
+{
+    xbr_pool.Started = true;
+    xbr_pool.Count = 0;
+    xbr_pool.Quit = false;
+    xbr_pool.Start = SDL_CreateSemaphore(0);
+    xbr_pool.Done = SDL_CreateSemaphore(0);
+    if (xbr_pool.Start == nullptr || xbr_pool.Done == nullptr) {
+        return;
+    }
+
+    int wanted = std::min(SDL_GetCPUCount() - 1, ARRAY_SIZE(xbr_pool.Threads));
+    for (int i = 0; i < wanted; i++) {
+        SDL_Thread* thread = SDL_CreateThread(XBR_Worker, "xBR", nullptr);
+        if (thread == nullptr) {
+            break;
+        }
+        xbr_pool.Threads[xbr_pool.Count++] = thread;
+    }
+    DBG_INFO("xBR scaler uses %d threads", xbr_pool.Count + 1);
+}
+
+static void XBR_Release()
+{
+    if (xbr_pool.Started) {
+        xbr_pool.Quit = true;
+        for (int i = 0; i < xbr_pool.Count; i++) {
+            SDL_SemPost(xbr_pool.Start);
+        }
+        for (int i = 0; i < xbr_pool.Count; i++) {
+            SDL_WaitThread(xbr_pool.Threads[i], nullptr);
+        }
+        if (xbr_pool.Start) {
+            SDL_DestroySemaphore(xbr_pool.Start);
+        }
+        if (xbr_pool.Done) {
+            SDL_DestroySemaphore(xbr_pool.Done);
+        }
+        xbr_pool.Start = nullptr;
+        xbr_pool.Done = nullptr;
+        xbr_pool.Count = 0;
+        xbr_pool.Started = false;
+    }
+
+    if (xbr_texture) {
+        SDL_DestroyTexture(xbr_texture);
+        xbr_texture = nullptr;
+    }
+
+    if (xbr_frame) {
+        SDL_FreeSurface(xbr_frame);
+        xbr_frame = nullptr;
+    }
+
+    delete xbr_scaler;
+    xbr_scaler = nullptr;
+}
+
+/***********************************************************************************************
+ * Render_XBR_Frame -- Draws the game frame to the screen with the xBR scaler.                 *
+ *                                                                                             *
+ *    The shown part of the 8-bit game frame is copied and the software cursor is drawn on     *
+ *    the copy. The copy is scaled with xBR by the smallest factor from 2 to 4 that is at      *
+ *    least as big as the screen area, into a texture that is then scaled to the screen with   *
+ *    linear filtering.                                                                        *
+ *                                                                                             *
+ * INPUT:   frame -- The 8-bit game frame.                                                     *
+ *                                                                                             *
+ * OUTPUT:  true if the frame was drawn, false if it must be drawn the usual way.              *
+ *=============================================================================================*/
+static bool Render_XBR_Frame(SDL_Surface* frame)
+{
+    if (!xbr_scaling || xbr_scaler == nullptr || renderer == nullptr) {
+        return false;
+    }
+
+    int w = frame->w;
+    int h = frame->h;
+    if (present_w > 0 && present_h > 0) {
+        w = std::min(w, present_w);
+        h = std::min(h, present_h);
+    }
+
+    /*
+    ** Smoothing needs more screen pixels than game pixels.
+    */
+    if (w <= 0 || h <= 0 || (render_dst.w <= w && render_dst.h <= h)) {
+        return false;
+    }
+
+    int factor = std::max((render_dst.w + w - 1) / w, (render_dst.h + h - 1) / h);
+    factor = std::min(std::max(factor, 2), 4);
+    while (factor > 2 && (w * factor > max_texture_w || h * factor > max_texture_h)) {
+        factor--;
+    }
+    if (w * factor > max_texture_w || h * factor > max_texture_h) {
+        return false;
+    }
+
+    if (xbr_frame == nullptr || xbr_frame->w != w || xbr_frame->h != h) {
+        if (xbr_frame) {
+            SDL_FreeSurface(xbr_frame);
+        }
+        xbr_frame = SDL_CreateRGBSurfaceWithFormat(0, w, h, 8, SDL_PIXELFORMAT_INDEX8);
+        if (xbr_frame == nullptr) {
+            DBG_WARN("xBR scaler disabled, SDL_CreateRGBSurfaceWithFormat failed: %s", SDL_GetError());
+            xbr_scaling = false;
+            return false;
+        }
+        SDL_SetSurfacePalette(xbr_frame, palette);
+    }
+
+    if (xbr_texture == nullptr || xbr_texture_w != w * factor || xbr_texture_h != h * factor) {
+        if (xbr_texture) {
+            SDL_DestroyTexture(xbr_texture);
+        }
+
+        /*
+        ** The scale mode of a texture is taken from the hint when it is created.
+        */
+        SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, "linear", SDL_HINT_OVERRIDE);
+        xbr_texture =
+            SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w * factor, h * factor);
+        SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, "nearest", SDL_HINT_OVERRIDE);
+        xbr_texture_w = w * factor;
+        xbr_texture_h = h * factor;
+
+        if (xbr_texture == nullptr) {
+            DBG_WARN("xBR scaler disabled, SDL_CreateTexture failed: %s", SDL_GetError());
+            xbr_scaling = false;
+            return false;
+        }
+
+        /*
+        ** The scaler output is opaque, so the texture is drawn without blending.
+        */
+        SDL_SetTextureBlendMode(xbr_texture, SDL_BLENDMODE_NONE);
+    }
+
+    for (int y = 0; y < h; y++) {
+        memcpy((uint8_t*)xbr_frame->pixels + y * xbr_frame->pitch, (uint8_t*)frame->pixels + y * frame->pitch, w);
+    }
+
+    if (!Settings.Video.HardwareCursor && !Get_Mouse_State() && hwcursor.Surface != nullptr) {
+        int x, y;
+        Get_Video_Mouse(x, y);
+        SDL_Rect dst = {x - hwcursor.HotX, y - hwcursor.HotY, hwcursor.Surface->w, hwcursor.Surface->h};
+        SDL_BlitSurface(hwcursor.Surface, nullptr, xbr_frame, &dst);
+    }
+
+    void* pixels;
+    int pitch;
+    if (SDL_LockTexture(xbr_texture, nullptr, &pixels, &pitch) != 0) {
+        return false;
+    }
+
+    if (!xbr_pool.Started) {
+        XBR_Start_Threads();
+    }
+
+    xbr_pool.Src = (const uint8_t*)xbr_frame->pixels;
+    xbr_pool.SrcPitch = xbr_frame->pitch;
+    xbr_pool.Width = w;
+    xbr_pool.Height = h;
+    xbr_pool.Dst = (uint32_t*)pixels;
+    xbr_pool.DstPitch = pitch / 4;
+    xbr_pool.Factor = factor;
+    xbr_pool.BandRows = std::max(8, h / ((xbr_pool.Count + 1) * 4));
+    xbr_pool.Bands = (h + xbr_pool.BandRows - 1) / xbr_pool.BandRows;
+    SDL_AtomicSet(&xbr_pool.NextBand, 0);
+
+    for (int i = 0; i < xbr_pool.Count; i++) {
+        SDL_SemPost(xbr_pool.Start);
+    }
+    XBR_Scale_Bands();
+    for (int i = 0; i < xbr_pool.Count; i++) {
+        SDL_SemWait(xbr_pool.Done);
+    }
+
+    SDL_UnlockTexture(xbr_texture);
+
+    SDL_RenderClear(renderer);
+    SDL_RenderCopy(renderer, xbr_texture, nullptr, &render_dst);
+    return true;
 }
 
 /***********************************************************************************************
@@ -1071,10 +1349,14 @@ public:
 
     void RenderSurface()
     {
-        void* pixels;
-        int pitch;
+        /*
+        ** The xBR scaler draws the frame itself, with the software cursor on it.
+        */
+        const bool drawn = Render_XBR_Frame(surface);
 
-        SDL_BlitSurface(surface, NULL, windowSurface, NULL);
+        if (!drawn) {
+            SDL_BlitSurface(surface, NULL, windowSurface, NULL);
+        }
 
         if (Settings.Video.HardwareCursor) {
             /*
@@ -1095,7 +1377,7 @@ public:
             ** Update hardware cursor visibility.
             */
             SDL_ShowCursor(!Get_Mouse_State());
-        } else if (!Get_Mouse_State() && hwcursor.Surface != nullptr) {
+        } else if (!drawn && !Get_Mouse_State() && hwcursor.Surface != nullptr) {
             /*
             ** Draw software emulated cursor.
             */
@@ -1112,10 +1394,12 @@ public:
             SDL_BlitSurface(hwcursor.Surface, nullptr, windowSurface, &dst);
         }
 
-        SDL_UpdateTexture(texture, NULL, windowSurface->pixels, windowSurface->pitch);
-        Render_Game_Texture(texture, windowSurface->w, windowSurface->h);
+        if (!drawn) {
+            SDL_UpdateTexture(texture, NULL, windowSurface->pixels, windowSurface->pitch);
+            Render_Game_Texture(texture, windowSurface->w, windowSurface->h);
+        }
 #ifdef VC_DEV_TOOLS
-        Dev_Capture_Frame(windowSurface);
+        Dev_Capture_Frame(drawn ? xbr_frame : windowSurface);
 #endif
         SDL_RenderPresent(renderer);
     }

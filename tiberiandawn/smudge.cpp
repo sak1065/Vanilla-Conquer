@@ -342,8 +342,8 @@ void SmudgeClass::Write_INI(CCINIClass& ini)
                 char uname[10];
                 char buf[127];
 
-                sprintf(uname, "%03d", index);
-                sprintf(buf, "%s,%d,%d", stype->IniName, index, ptr->SmudgeData);
+                snprintf(uname, sizeof(uname), "%03d", index);
+                snprintf(buf, sizeof(buf), "%s,%d,%d", stype->IniName, index, ptr->SmudgeData);
                 ini.Put_String(INI_Name(), uname, buf);
             }
         }

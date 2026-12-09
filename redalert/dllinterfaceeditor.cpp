@@ -181,18 +181,18 @@ void CNC_Editor_Setup_Content_Directory(char* cncdata_directory, int CD, char (&
     switch (CD) {
     default:
     case 1:
-        sprintf(content_directory, "%s%s", cncdata_directory, CD1Path);
+        snprintf(content_directory, sizeof(content_directory), "%s%s", cncdata_directory, CD1Path);
         break;
     case 2:
-        sprintf(content_directory, "%s%s", cncdata_directory, CD2Path);
+        snprintf(content_directory, sizeof(content_directory), "%s%s", cncdata_directory, CD2Path);
         break;
     case 3:
-        sprintf(content_directory, "%s%s", cncdata_directory, CD3Path);
+        snprintf(content_directory, sizeof(content_directory), "%s%s", cncdata_directory, CD3Path);
         break;
     }
 
     // Setup red alert path
-    sprintf(RedAlertINI, "%sREDALERT.INI", content_directory);
+    snprintf(RedAlertINI, sizeof(RedAlertINI), "%sREDALERT.INI", content_directory);
 
     if (strlen(content_directory) != 0) {
         CCFileClass::Clear_Search_Drives();
@@ -278,7 +278,7 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Load_Map(char* cncdata_d
     CNC_Editor_Setup_Content_Directory(cncdata_directory, CD, content_directory);
 
     char command_line[_MAX_PATH];
-    sprintf(command_line, "-CD%s", content_directory);
+    snprintf(command_line, sizeof(command_line), "-CD%s", content_directory);
 
     DLL_Startup(command_line);
 
@@ -334,7 +334,7 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Load_Map_By_Scenario_Nam
     CNC_Editor_Setup_Content_Directory(cncdata_directory, CD, content_directory);
 
     char command_line[_MAX_PATH];
-    sprintf(command_line, "-CD%s", content_directory);
+    snprintf(command_line, sizeof(command_line), "-CD%s", content_directory);
 
     DLL_Startup(command_line);
 
@@ -681,7 +681,7 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Get_Scenario_Names(char*
     CNC_Editor_Setup_Content_Directory(cncdata_directory, false, content_directory);
 
     char command_line[_MAX_PATH];
-    sprintf(command_line, "-CD%s", content_directory);
+    snprintf(command_line, sizeof(command_line), "-CD%s", content_directory);
     DLL_Startup(command_line);
 
     char team_ids[] = {
@@ -730,14 +730,15 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Get_Scenario_Names(char*
         for (int scenario_index = min_scenario_index; scenario_index <= max_scenario_index; ++scenario_index) {
             for (int direction_index = 0; direction_index < direction_count; direction_index++) {
                 for (int variant_index = 0; variant_index < variant_count; variant_index++) {
-                    sprintf(scenario_name,
-                            "sc%c%.2d%c%c",
-                            team_ids[team_index],
-                            scenario_index,
-                            direction_ids[direction_index],
-                            variant_ids[variant_index]);
+                    snprintf(scenario_name,
+                             sizeof(scenario_name),
+                             "sc%c%.2d%c%c",
+                             team_ids[team_index],
+                             scenario_index,
+                             direction_ids[direction_index],
+                             variant_ids[variant_index]);
 
-                    sprintf(file_name, "%s.INI", scenario_name);
+                    snprintf(file_name, sizeof(file_name), "%s.INI", scenario_name);
                     CCFileClass file(file_name);
                     if (file.Is_Available()) {
                         fprintf(names_file, "%s\n", scenario_name);

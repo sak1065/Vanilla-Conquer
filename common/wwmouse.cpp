@@ -35,7 +35,9 @@
 #include "settings.h"
 #include "endianness.h"
 #include <string.h>
-#ifdef SDL_BUILD
+#ifdef SDL3_BUILD
+#include <SDL3/SDL.h>
+#elif defined(SDL_BUILD)
 #include <SDL.h>
 #endif
 

@@ -541,7 +541,7 @@ void VesselTypeClass::One_Time(void)
             /*
             **	Fetch the supporting data files for the unit.
             */
-            sprintf(buffer, "%sICON", uclass.Graphic_Name());
+            snprintf(buffer, sizeof(buffer), "%sICON", uclass.Graphic_Name());
             _makepath(fullname, NULL, NULL, buffer, ".SHP");
             ((void const*&)uclass.CameoData) = MFCD::Retrieve(fullname);
         }

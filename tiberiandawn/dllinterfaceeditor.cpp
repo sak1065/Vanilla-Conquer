@@ -139,7 +139,7 @@ void CNC_Editor_Setup_Content_Directory(char* cncdata_directory, const char* cd_
 {
     char content_directory[_MAX_PATH];
 
-    sprintf(content_directory, "%s\\TIBERIAN_DAWN\\%s\\", cncdata_directory, cd_directory);
+    snprintf(content_directory, sizeof(content_directory), "%s\\TIBERIAN_DAWN\\%s\\", cncdata_directory, cd_directory);
 
     if (strlen(content_directory) != 0) {
         CCFileClass::Clear_Search_Drives();
@@ -153,7 +153,7 @@ void CNC_Editor_Setup_Content_Directory(char* cncdata_directory, const char* cd_
 void CNC_Editor_Setup_Content_Directory(char* cncdata_directory, int CD_index)
 {
     char cd_name[_MAX_PATH];
-    sprintf(cd_name, "CD%i", CD_index);
+    snprintf(cd_name, sizeof(cd_name), "CD%i", CD_index);
     CNC_Editor_Setup_Content_Directory(cncdata_directory, cd_name);
 }
 
@@ -254,10 +254,10 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Load_Map(char* cncdata_d
         variant_enum = SCEN_VAR_A;
     }
 
-    Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, ScenPlayer, ScenDir, variant_enum);
+    Set_Scenario_Name(Scen.ScenarioName, sizeof(Scen.ScenarioName), Scen.Scenario, ScenPlayer, ScenDir, variant_enum);
 
     char fname[_MAX_FNAME + _MAX_EXT];
-    sprintf(fname, "%s.INI", Scen.ScenarioName);
+    snprintf(fname, sizeof(fname), "%s.INI", Scen.ScenarioName);
     CCFileClass file(fname);
     CCINIClass ini;
     int result = ini.Load(file, true);
@@ -625,14 +625,15 @@ extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Get_Scenario_Names(char*
         for (int scenario_index = min_scenario_index; scenario_index <= max_scenario_index; ++scenario_index) {
             for (int direction_index = 0; direction_index < direction_count; direction_index++) {
                 for (int variant_index = 0; variant_index < variant_count; variant_index++) {
-                    sprintf(scenario_name,
-                            "sc%c%.2d%c%c",
-                            team_ids[team_index],
-                            scenario_index,
-                            direction_ids[direction_index],
-                            variant_ids[variant_index]);
+                    snprintf(scenario_name,
+                             sizeof(scenario_name),
+                             "sc%c%.2d%c%c",
+                             team_ids[team_index],
+                             scenario_index,
+                             direction_ids[direction_index],
+                             variant_ids[variant_index]);
 
-                    sprintf(file_name, "%s.INI", scenario_name);
+                    snprintf(file_name, sizeof(file_name), "%s.INI", scenario_name);
                     CCFileClass file(file_name);
                     if (file.Is_Available()) {
                         if (Read_Movies_From_Scenario_Ini(scenario_name, false)) {

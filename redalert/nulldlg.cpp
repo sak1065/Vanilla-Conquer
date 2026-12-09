@@ -1883,23 +1883,23 @@ int Com_Scenario_Dialog(bool skirmish)
             // Update game parameter labels
             //..................................................................
             if (display >= REDRAW_PARMS) {
-                sprintf(staticcountbuff, "%d", Session.Options.UnitCount);
+                snprintf(staticcountbuff, sizeof(staticcountbuff), "%d", Session.Options.UnitCount);
                 staticcount.Set_Text(staticcountbuff);
                 staticcount.Draw_Me();
 
                 if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                    sprintf(staticlevelbuff, "%d ", BuildLevel);
+                    snprintf(staticlevelbuff, sizeof(staticlevelbuff), "%d ", BuildLevel);
                 } else {
-                    sprintf(staticlevelbuff, "**");
+                    snprintf(staticlevelbuff, sizeof(staticlevelbuff), "**");
                 }
                 staticlevel.Set_Text(staticlevelbuff);
                 staticlevel.Draw_Me();
 
-                sprintf(staticcreditsbuff, "%d", Session.Options.Credits);
+                snprintf(staticcreditsbuff, sizeof(staticcreditsbuff), "%d", Session.Options.Credits);
                 staticcredits.Set_Text(staticcreditsbuff);
                 staticcredits.Draw_Me();
 
-                sprintf(staticaibuff, "%d", Session.Options.AIPlayers);
+                snprintf(staticaibuff, sizeof(staticaibuff), "%d", Session.Options.AIPlayers);
                 staticai.Set_Text(staticaibuff);
                 staticai.Draw_Me();
             }

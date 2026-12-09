@@ -397,7 +397,7 @@ bool Is_DOS_Files(void);
 /*
 **	COORD.CPP
 */
-void Move_Point(short& x, short& y, register DirType dir, unsigned short distance);
+void Move_Point(short& x, short& y, DirType dir, unsigned short distance);
 COORDINATE Adjacent_Cell(COORDINATE coord, FacingType dir);
 COORDINATE Coord_Move(COORDINATE start, DirType facing, unsigned short distance);
 COORDINATE Coord_Scatter(COORDINATE coord, unsigned distance, bool lock = false);
@@ -480,6 +480,7 @@ void Draw_Caption(int text, int x, int y, int w);
 **	INI.CPP
 */
 void Set_Scenario_Name(char* buf,
+                       size_t size,
                        int scenario,
                        ScenarioPlayerType player,
                        ScenarioDirType dir = SCEN_DIR_NONE,

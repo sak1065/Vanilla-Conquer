@@ -232,7 +232,7 @@ void CellClass::Decode_Pointers(void)
         if (optr->IsActive == false) {
             CellClass* cell0 = &Map[0];
             int cell_number = this - cell0;
-            sprintf(bad, "Found bad cell occupier in cell %d", cell_number);
+            snprintf(bad, sizeof(bad), "Found bad cell occupier in cell %d", cell_number);
             GlyphX_Debug_Print(bad);
             OccupierPtr = NULL;
         }
@@ -254,7 +254,7 @@ void CellClass::Decode_Pointers(void)
             if (optr->IsActive == false) {
                 CellClass* cell0 = &Map[0];
                 int cell_number = this - cell0;
-                sprintf(bad, "Found bad cell overlapper in slot %d of cell %d", i, cell_number);
+                snprintf(bad, sizeof(bad), "Found bad cell overlapper in slot %d of cell %d", i, cell_number);
                 GlyphX_Debug_Print(bad);
                 Overlapper[i] = NULL;
             }

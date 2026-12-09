@@ -345,7 +345,7 @@ void MapEditClass::Popup_Controls(void)
     case RTTI_AIRCRAFTTYPE:
         MissionList->Set_Selected_Index(mission_index);
         HealthGauge->Set_Value(strength);
-        sprintf(HealthBuf, "%d", CurrentObject[0]->Strength);
+        snprintf(HealthBuf, sizeof(HealthBuf), "%d", CurrentObject[0]->Strength);
         FacingDial->Set_Direction(((TechnoClass*)CurrentObject[0])->PrimaryFacing);
 
         /*
@@ -361,7 +361,7 @@ void MapEditClass::Popup_Controls(void)
 
     case RTTI_BUILDINGTYPE:
         HealthGauge->Set_Value(strength);
-        sprintf(HealthBuf, "%d", CurrentObject[0]->Strength);
+        snprintf(HealthBuf, sizeof(HealthBuf), "%d", CurrentObject[0]->Strength);
         Add_A_Button(*HealthGauge);
         Add_A_Button(*HouseList);
         HouseList->Set_Selected_Index(owner);

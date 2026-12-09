@@ -371,7 +371,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
     /*
     ** Unload old mixfiles, and cache the new ones
     */
-    sprintf(fullname, "%s.MIX", Theaters[Theater].Root);
+    snprintf(fullname, sizeof(fullname), "%s.MIX", Theaters[Theater].Root);
     if (Theater != LastTheater) {
         if (TheaterData) {
             delete TheaterData;
@@ -384,7 +384,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
     /*
     ** Register the hi-res icons mix file now since it is theater specific
     */
-    sprintf(fullname, "%s.MIX", Theaters[Theater].Root);
+    snprintf(fullname, sizeof(fullname), "%s.MIX", Theaters[Theater].Root);
     strcpy(iconname, fullname);
     strcpy(&iconname[4], "ICNH.MIX");
     if (Theater != LastTheater) {
@@ -399,7 +399,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
     **	Load the custom palette associated with this theater.
     **	The fading palettes will have to be generated as well.
     */
-    sprintf(fullname, "%s.PAL", Theaters[theater].Root);
+    snprintf(fullname, sizeof(fullname), "%s.PAL", Theaters[theater].Root);
     void const* ptr = MFCD::Retrieve(fullname);
     Mem_Copy((void*)ptr, GamePalette, 768);
 
@@ -1331,7 +1331,7 @@ void DisplayClass::Read_INI(CCINIClass& ini)
     */
     for (int i = 0; i < WAYPT_COUNT; i++) {
         char buf[20];
-        sprintf(buf, "%d", i);
+        snprintf(buf, sizeof(buf), "%d", i);
         Scen.Waypoint[i] = ini.Get_Int("Waypoints", buf, -1);
         if (Scen.Waypoint[i] != -1) {
 #ifdef MEGAMAPS
@@ -1441,7 +1441,7 @@ void DisplayClass::Write_INI(CCINIClass& ini)
     ini.Clear(WAYNAME);
     for (int i = 0; i < WAYPT_COUNT; i++) {
         if (Scen.Waypoint[i] != -1) {
-            sprintf(entry, "%d", i);
+            snprintf(entry, sizeof(entry), "%d", i);
             ini.Put_Int(WAYNAME, entry, Scen.Waypoint[i]);
         }
     }
@@ -1459,7 +1459,7 @@ void DisplayClass::Write_INI(CCINIClass& ini)
                 /*
                 **	Generate entry name.
                 */
-                sprintf(entry, "%d", cell);
+                snprintf(entry, sizeof(entry), "%d", cell);
 
                 /*
                 **	Save entry.
@@ -4300,7 +4300,7 @@ void DisplayClass::Repair_Mode_Control(int control)
  *   04/30/1994 JLB : Created.                                                                 *
  *   04/30/1994 JLB : Converted to member function.                                            *
  *=============================================================================================*/
-bool DisplayClass::In_View(register CELL cell)
+bool DisplayClass::In_View(CELL cell)
 {
     COORDINATE coord = Coord_Whole(Cell_Coord(cell));
     COORDINATE tcoord = Coord_Whole(TacticalCoord);

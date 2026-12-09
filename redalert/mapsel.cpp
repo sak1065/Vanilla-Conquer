@@ -107,7 +107,7 @@ char const* Map_Selection(void)
     if (AntsEnabled) {
         strcpy(scenarioname, Scen.ScenarioName);
         char buf[12];
-        sprintf(buf, "%02d", Scen.Scenario + 1);
+        snprintf(buf, sizeof(buf), "%02d", Scen.Scenario + 1);
         memcpy(&scenarioname[3], buf, 2);
         return (scenarioname);
     }
@@ -260,7 +260,7 @@ char const* Map_Selection(void)
     } else {
         strcpy(scenarioname, Scen.ScenarioName);
         char buf[12];
-        sprintf(buf, "%02d", Scen.Scenario + 1);
+        snprintf(buf, sizeof(buf), "%02d", Scen.Scenario + 1);
         memcpy(&scenarioname[3], buf, 2);
         scenarioname[6] = 'A' + selection;
     }

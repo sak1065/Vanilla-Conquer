@@ -324,7 +324,7 @@ int MapEditClass::Select_Team(char const* caption)
         ................ Fill in class & count for all classes ................
         */
         for (j = 0; j < TeamTypes.Ptr(i)->ClassCount; j++) {
-            sprintf(txt, "%s:%d", TeamTypes.Ptr(i)->Class[j]->IniName, TeamTypes.Ptr(i)->DesiredNum[j]);
+            snprintf(txt, sizeof(txt), "%s:%d", TeamTypes.Ptr(i)->Class[j]->IniName, TeamTypes.Ptr(i)->DesiredNum[j]);
 
             /*..................................................................
             Add entry if there's room; break otherwise
@@ -1014,10 +1014,10 @@ int MapEditClass::Edit_Team(void)
     ........................... Copy team's state ............................
     */
     strcpy(name_buf, CurTeam->IniName);
-    sprintf(recr_buf, "%d", CurTeam->RecruitPriority);
-    sprintf(maxnum_buf, "%d", CurTeam->MaxAllowed);
-    sprintf(initnum_buf, "%d", CurTeam->InitNum);
-    sprintf(fear_buf, "%d", CurTeam->Fear);
+    snprintf(recr_buf, sizeof(recr_buf), "%d", CurTeam->RecruitPriority);
+    snprintf(maxnum_buf, sizeof(maxnum_buf), "%d", CurTeam->MaxAllowed);
+    snprintf(initnum_buf, sizeof(initnum_buf), "%d", CurTeam->InitNum);
+    snprintf(fear_buf, sizeof(fear_buf), "%d", CurTeam->Fear);
     roundabout = CurTeam->IsRoundAbout;
     learning = CurTeam->IsLearning;
     suicide = CurTeam->IsSuicide;
@@ -1043,9 +1043,9 @@ int MapEditClass::Edit_Team(void)
     curmission = 0;
     if (missioncount) {
         if (missions[curmission].Mission == TMISSION_MOVE || missions[curmission].Mission == TMISSION_UNLOAD) {
-            sprintf(arg_buf, "%c", missions[curmission].Argument + 'A');
+            snprintf(arg_buf, sizeof(arg_buf), "%c", missions[curmission].Argument + 'A');
         } else {
-            sprintf(arg_buf, "%d", missions[curmission].Argument);
+            snprintf(arg_buf, sizeof(arg_buf), "%d", missions[curmission].Argument);
         }
     }
     missionlist2.Set_Tabs(tabs);
@@ -1327,9 +1327,9 @@ int MapEditClass::Edit_Team(void)
             if (missionlist2.Count() > 0 && missionlist2.Current_Index() != curmission) {
                 curmission = missionlist2.Current_Index();
                 if (missions[curmission].Mission == TMISSION_MOVE || missions[curmission].Mission == TMISSION_UNLOAD) {
-                    sprintf(arg_buf, "%c", missions[curmission].Argument + 'A');
+                    snprintf(arg_buf, sizeof(arg_buf), "%c", missions[curmission].Argument + 'A');
                 } else {
-                    sprintf(arg_buf, "%d", missions[curmission].Argument);
+                    snprintf(arg_buf, sizeof(arg_buf), "%d", missions[curmission].Argument);
                 }
                 arg_edt.Set_Text(arg_buf, 3);
             }
@@ -2224,17 +2224,21 @@ void MapEditClass::Build_Mission_List(int missioncount,
         ** letter-designation of the cell to move to.
         */
         if (missions[i].Mission == TMISSION_MOVE || missions[i].Mission == TMISSION_UNLOAD) {
-            sprintf(missionbuf[i],
-                    "%s\t%c",
-                    TeamTypeClass::Name_From_Mission(missions[i].Mission),
-                    missions[i].Argument + 'A');
+            snprintf(missionbuf[i],
+                     sizeof(missionbuf[i]),
+                     "%s\t%c",
+                     TeamTypeClass::Name_From_Mission(missions[i].Mission),
+                     missions[i].Argument + 'A');
         } else {
 
             /*
             ** All other missions take a numeric argument.
             */
-            sprintf(
-                missionbuf[i], "%s\t%d", TeamTypeClass::Name_From_Mission(missions[i].Mission), missions[i].Argument);
+            snprintf(missionbuf[i],
+                     sizeof(missionbuf[i]),
+                     "%s\t%d",
+                     TeamTypeClass::Name_From_Mission(missions[i].Mission),
+                     missions[i].Argument);
         }
 
         /*

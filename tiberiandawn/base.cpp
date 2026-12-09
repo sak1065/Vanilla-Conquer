@@ -157,7 +157,7 @@ void BaseClass::Read_INI(CCINIClass& ini)
         /*
         ** Get an INI entry
         */
-        sprintf(uname, "%03d", i);
+        snprintf(uname, sizeof(uname), "%03d", i);
         ini.Get_String(INI_Name(), uname, NULL, buf, sizeof(buf) - 1);
 
         /*
@@ -218,8 +218,8 @@ void BaseClass::Write_INI(CCINIClass& ini)
     **	Write each entry into the INI
     */
     for (int i = 0; i < Nodes.Count(); i++) {
-        sprintf(uname, "%03d", i);
-        sprintf(buf, "%s,%d", BuildingTypeClass::As_Reference(Nodes[i].Type).IniName, Nodes[i].Coord);
+        snprintf(uname, sizeof(uname), "%03d", i);
+        snprintf(buf, sizeof(buf), "%s,%d", BuildingTypeClass::As_Reference(Nodes[i].Type).IniName, Nodes[i].Coord);
 
         ini.Put_String(INI_Name(), uname, buf);
     }

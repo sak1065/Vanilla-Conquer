@@ -366,7 +366,7 @@ void ScoreClass::Presentation(void)
     int oldfontxspacing = FontXSpacing;
     int house = (PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE); // 0 or 1
     char inter_pal[15];
-    sprintf(inter_pal, "SCORPAL1.PAL");
+    snprintf(inter_pal, sizeof(inter_pal), "SCORPAL1.PAL");
 
     ControlQ = 0;
     FontXSpacing = 0;
@@ -547,7 +547,7 @@ void ScoreClass::Presentation(void)
     Count_Up_Print("%3d%%", economy, economy, 244, 38);
 
     char buffer[16];
-    sprintf(buffer, "x %5d", uspoints);
+    snprintf(buffer, sizeof(buffer), "x %5d", uspoints);
     Alloc_Object(new ScorePrintClass(buffer, 274, 26, _greenpal));
     Alloc_Object(new ScorePrintClass(buffer, 274, 38, _greenpal));
     Call_Back_Delay(8);
@@ -555,7 +555,7 @@ void ScoreClass::Presentation(void)
     Call_Back_Delay(1);
     SeenBuff.Draw_Line(274 * RESFACTOR, 48 * RESFACTOR, 313 * RESFACTOR, 48 * RESFACTOR, GREEN);
 
-    sprintf(buffer, "%5d", total);
+    snprintf(buffer, sizeof(buffer), "%5d", total);
     Alloc_Object(new ScorePrintClass(buffer, 286, 50, _greenpal));
 
     // BG	if (!Keyboard->Check()) {
@@ -678,10 +678,10 @@ void ScoreClass::Presentation(void)
         Alloc_Object(new ScorePrintClass(hallfame[i].name, HALLFAME_X, HALLFAME_Y + (i * 8), pal));
         if (hallfame[i].score) {
             char* str = maststr + i * 32;
-            sprintf(str, "%d", hallfame[i].score);
+            snprintf(str, 16, "%d", hallfame[i].score);
             Alloc_Object(new ScorePrintClass(str, HALLFAME_X + (6 * 14), HALLFAME_Y + (i * 8), pal, BLACK));
             if (hallfame[i].level < 20) {
-                sprintf(str + 16, "%d", hallfame[i].level);
+                snprintf(str + 16, 16, "%d", hallfame[i].level);
             } else {
                 strcpy(str + 16, "**");
             }
@@ -1201,9 +1201,9 @@ void ScoreClass::Print_Minutes(int minutes)
     if (minutes >= 60) {
         if ((minutes / 60) > 9)
             minutes = (9 * 60 + 59);
-        sprintf(str, Text_String(TXT_SCORE_TIMEFORMAT1), (minutes / 60), (minutes % 60));
+        snprintf(str, sizeof(str), Text_String(TXT_SCORE_TIMEFORMAT1), (minutes / 60), (minutes % 60));
     } else {
-        sprintf(str, Text_String(TXT_SCORE_TIMEFORMAT2), minutes);
+        snprintf(str, sizeof(str), Text_String(TXT_SCORE_TIMEFORMAT2), minutes);
     }
     SeenPage.Print(str, 275 * RESFACTOR, 9 * RESFACTOR, TBLACK, TBLACK);
     PseudoSeenBuff->Print(str, 275 * RESFACTOR, 9 * RESFACTOR, TBLACK, TBLACK);
@@ -1233,7 +1233,7 @@ void ScoreClass::Count_Up_Print(const char* str, int percent, int maxval, int xp
 {
     char destbuf[64];
 
-    sprintf(destbuf, str, percent <= maxval ? percent : maxval);
+    snprintf(destbuf, sizeof(destbuf), str, percent <= maxval ? percent : maxval);
     SeenPage.Print(destbuf, xpos * RESFACTOR, ypos * RESFACTOR, TBLACK, BLACK);
     PseudoSeenBuff->Print(destbuf, xpos * RESFACTOR, ypos * RESFACTOR, TBLACK, BLACK);
 }
@@ -1660,7 +1660,7 @@ char* Int_Print(int a)
 {
     static char str[10];
 
-    sprintf(str, "%d", a);
+    snprintf(str, sizeof(str), "%d", a);
     return str;
 }
 

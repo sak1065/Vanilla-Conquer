@@ -2321,7 +2321,11 @@ void HouseClass::Make_Ally(HousesType house)
             }
 
             if (IsHuman) {
-                sprintf(buffer, Text_String(TXT_HAS_ALLIED), IniName, HouseClass::As_Pointer(house)->IniName);
+                snprintf(buffer,
+                         sizeof(buffer),
+                         Text_String(TXT_HAS_ALLIED),
+                         IniName,
+                         HouseClass::As_Pointer(house)->IniName);
                 //				sprintf(buffer, Text_String(TXT_HAS_ALLIED), Session.Players[Class->House -
                 //HOUSE_MULTI1]->Name, Session.Players[((HouseClass::As_Pointer(house))->Class->House) -
                 //HOUSE_MULTI1]->Name);
@@ -2380,7 +2384,7 @@ void HouseClass::Make_Enemy(HousesType house)
         if ((Debug_Flag || Session.Type != GAME_NORMAL) && !ScenarioInit && IsHuman) {
             char buffer[80];
 
-            sprintf(buffer, Text_String(TXT_AT_WAR), IniName, HouseClass::As_Pointer(house)->IniName);
+            snprintf(buffer, sizeof(buffer), Text_String(TXT_AT_WAR), IniName, HouseClass::As_Pointer(house)->IniName);
             //			sprintf(buffer, Text_String(TXT_AT_WAR), Session.Players[Class->House - HOUSE_MULTI1]->Name,
             //Session.Players[enemy->Class->House - HOUSE_MULTI1]->Name);
             Session.Messages.Add_Message(NULL,
@@ -3859,7 +3863,7 @@ void HouseClass::MPlayer_Defeated(void)
         /*
         **	Pop up a message showing that I was defeated
         */
-        sprintf(txt, Text_String(TXT_PLAYER_DEFEATED), IniName);
+        snprintf(txt, sizeof(txt), Text_String(TXT_PLAYER_DEFEATED), IniName);
         if (Session.Type == GAME_NORMAL) {
             Session.Messages.Add_Message(NULL,
                                          0,
@@ -3882,7 +3886,7 @@ void HouseClass::MPlayer_Defeated(void)
         **	If it wasn't me, find out who was defeated
         */
         if (IsHuman) {
-            sprintf(txt, Text_String(TXT_PLAYER_DEFEATED), IniName);
+            snprintf(txt, sizeof(txt), Text_String(TXT_PLAYER_DEFEATED), IniName);
 
             // Session.Messages.Add_Message(NULL, 0, txt, RemapColor,
             //	TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, Rule.MessageDelay * TICKS_PER_MINUTE);

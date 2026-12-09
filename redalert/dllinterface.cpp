@@ -1671,7 +1671,7 @@ bool Debug_Write_Shape_Type(const ObjectTypeClass* type, int shapenum)
 
     if (type->ImageData != NULL) {
 
-        sprintf(buffer, "%s_%d", type->IniName, shapenum);
+        snprintf(buffer, sizeof(buffer), "%s_%d", type->IniName, shapenum);
         _makepath(fullname, NULL, NULL, buffer, ".PCX");
 
         return Debug_Write_Shape(fullname, type->ImageData, shapenum);

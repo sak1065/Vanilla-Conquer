@@ -79,7 +79,12 @@ static CELL Clip_Move(CELL cell, FacingType facing, int dist);
  *   05/28/1994 JLB : Created.                                                                 *
  *   05/01/1995 BRR : 2-player scenarios use same names as multiplayer                         *
  *=============================================================================================*/
-void Set_Scenario_Name(char* buf, int scenario, ScenarioPlayerType player, ScenarioDirType dir, ScenarioVarType var)
+void Set_Scenario_Name(char* buf,
+                       size_t size,
+                       int scenario,
+                       ScenarioPlayerType player,
+                       ScenarioDirType dir,
+                       ScenarioVarType var)
 {
     char c_player; // character representing player type
     char c_dir;    // character representing direction type
@@ -143,7 +148,7 @@ void Set_Scenario_Name(char* buf, int scenario, ScenarioPlayerType player, Scena
         ** Find which variations are available for this scenario
         */
         for (i = SCEN_VAR_FIRST; i < SCEN_VAR_COUNT; i++) {
-            sprintf(fname, "SC%c%02d%c%c.INI", c_player, scenario, c_dir, 'A' + i);
+            snprintf(fname, sizeof(fname), "SC%c%02d%c%c.INI", c_player, scenario, c_dir, 'A' + i);
             if (!CCFileClass(fname).Is_Available()) {
                 break;
             }
@@ -181,7 +186,7 @@ void Set_Scenario_Name(char* buf, int scenario, ScenarioPlayerType player, Scena
     /*
     ** generate the filename
     */
-    sprintf(buf, "SC%c%02d%c%c", c_player, scenario, c_dir, c_var);
+    snprintf(buf, size, "SC%c%02d%c%c", c_player, scenario, c_dir, c_var);
 }
 
 extern void GlyphX_Assign_Houses(void); // ST - 6/25/2019 11:08AM
@@ -262,7 +267,7 @@ bool Read_Scenario_Ini(char* root, bool fresh)
     **	Create scenario filename and read the file.
     */
 
-    sprintf(fname, "%s.INI", root);
+    snprintf(fname, sizeof(fname), "%s.INI", root);
     CCINIClass ini;
     CCFileClass file(fname);
 
@@ -1039,7 +1044,7 @@ bool Read_Movies_From_Scenario_Ini(char* root, bool fresh)
     **	Create scenario filename and read the file.
     */
 
-    sprintf(fname, "%s.INI", root);
+    snprintf(fname, sizeof(fname), "%s.INI", root);
     CCFileClass file(fname);
     CCINIClass ini;
     int result = ini.Load(file, false);
@@ -1113,7 +1118,7 @@ void Write_Scenario_Ini(char* root)
     **	out. Preloading the scenario will preserve these manually
     **	maintained entries.
     */
-    sprintf(fname, "%s.INI", root);
+    snprintf(fname, sizeof(fname), "%s.INI", root);
     if (CCFileClass(fname).Is_Available()) {
         CCFileClass file(fname);
         ini.Load(file, true);

@@ -680,7 +680,7 @@ void MapClass::Sight_From(HouseClass* house, CELL cell, int sightrange, bool inc
  *=============================================================================================*/
 int MapClass::Cell_Distance(CELL cell1, CELL cell2)
 {
-    register int x, y; // Difference on X and Y axis.
+    int x, y; // Difference on X and Y axis.
 
     x = Cell_X(cell1) - Cell_X(cell2);
     y = Cell_Y(cell1) - Cell_Y(cell2);
@@ -942,7 +942,7 @@ bool MapClass::Read_Binary(char const* root, uint32_t* crc)
     /*
     **	Filename = INI name with BIN extension.
     */
-    sprintf(fname, "%s.BIN", root);
+    snprintf(fname, sizeof(fname), "%s.BIN", root);
 
     return Read_Binary_File(fname, crc);
 }
@@ -1218,7 +1218,7 @@ bool MapClass::Write_Binary(char const* root)
     /*
     **	Filename = INI name with BIN extension.
     */
-    sprintf(fname, "%s.BIN", root);
+    snprintf(fname, sizeof(fname), "%s.BIN", root);
 
     /*
     **	Create object & open file.
@@ -1292,7 +1292,7 @@ bool MapClass::Write_Binary_Big(char const* root)
     /*
     **	Filename = INI name with BIN extension.
     */
-    sprintf(fname, "%s.BIN", root);
+    snprintf(fname, sizeof(fname), "%s.BIN", root);
 
     /*
     **	Create object & open file.

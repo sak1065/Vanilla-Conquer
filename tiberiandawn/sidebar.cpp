@@ -1163,9 +1163,9 @@ void SidebarClass::StripClass::One_Time(int)
 
     for (int lp = 0; lp < 3; lp++) {
         if (Get_Resolution_Factor()) {
-            sprintf(buffer, "%sICNH", _file[lp]);
+            snprintf(buffer, sizeof(buffer), "%sICNH", _file[lp]);
         } else {
-            sprintf(buffer, "%sICON", _file[lp]);
+            snprintf(buffer, sizeof(buffer), "%sICON", _file[lp]);
         }
         _makepath(fullname, NULL, NULL, buffer, ".SHP");
         SpecialShapes[lp] = MFCD::Retrieve(fullname);
@@ -1292,9 +1292,9 @@ void SidebarClass::StripClass::Init_Theater(TheaterType theater)
 
     for (int lp = 0; lp < 3; lp++) {
         if (Get_Resolution_Factor()) {
-            sprintf(buffer, "%sICNH", _file[lp]);
+            snprintf(buffer, sizeof(buffer), "%sICNH", _file[lp]);
         } else {
-            sprintf(buffer, "%sICON", _file[lp]);
+            snprintf(buffer, sizeof(buffer), "%sICON", _file[lp]);
         }
         _makepath(fullname, NULL, NULL, buffer, Theaters[theater].Suffix);
         cameo_ptr = MFCD::Retrieve(fullname);

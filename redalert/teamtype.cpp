@@ -777,7 +777,7 @@ bool TeamTypeClass::Edit(void)
                        ED_WIDTH,
                        9,
                        EditClass::NUMERIC);
-    sprintf(recr_buf, "%d", RecruitPriority);
+    snprintf(recr_buf, sizeof(recr_buf), "%d", RecruitPriority);
     recr_edt.Add(*commands);
 
     /*
@@ -793,7 +793,7 @@ bool TeamTypeClass::Edit(void)
                          ED_WIDTH,
                          9,
                          EditClass::NUMERIC);
-    sprintf(maxnum_buf, "%d", MaxAllowed);
+    snprintf(maxnum_buf, sizeof(maxnum_buf), "%d", MaxAllowed);
     maxnum_edt.Add(*commands);
 
     /*
@@ -809,7 +809,7 @@ bool TeamTypeClass::Edit(void)
                           ED_WIDTH,
                           9,
                           EditClass::NUMERIC);
-    sprintf(initnum_buf, "%d", InitNum);
+    snprintf(initnum_buf, sizeof(initnum_buf), "%d", InitNum);
     initnum_edt.Add(*commands);
 
     /*
@@ -828,9 +828,9 @@ bool TeamTypeClass::Edit(void)
     *originbtn.Get_Text() = '\0';
     if (Origin != -1) {
         if (Origin < 26) {
-            sprintf(originbtn.Get_Text(), "%c", Origin + 'A');
+            snprintf(originbtn.Get_Text(), sizeof(origin), "%c", Origin + 'A');
         } else {
-            sprintf(originbtn.Get_Text(), "%c%c", (Origin / 26) + 'A' - 1, Origin % 26 + 'A');
+            snprintf(originbtn.Get_Text(), sizeof(origin), "%c%c", (Origin / 26) + 'A' - 1, Origin % 26 + 'A');
         }
     }
     originbtn.Add(*commands);
@@ -1203,11 +1203,11 @@ bool TeamTypeClass::Edit(void)
                     break;
 
                 case NEED_NUMBER:
-                    sprintf(arg_edt.Get_Text(), "%d", missionlist2.Current_Item()->Data.Value);
+                    snprintf(arg_edt.Get_Text(), sizeof(arg_buf), "%d", missionlist2.Current_Item()->Data.Value);
                     break;
 
                 case NEED_HEX_NUMBER:
-                    sprintf(arg_edt.Get_Text(), "%x", missionlist2.Current_Item()->Data.Value);
+                    snprintf(arg_edt.Get_Text(), sizeof(arg_buf), "%x", missionlist2.Current_Item()->Data.Value);
                     break;
 
                 case NEED_QUARRY:
@@ -1216,12 +1216,14 @@ bool TeamTypeClass::Edit(void)
 
                 case NEED_WAYPOINT:
                     if (missionlist2.Current_Item()->Data.Value < 26) {
-                        sprintf(arg_edt.Get_Text(), "%c", missionlist2.Current_Item()->Data.Value + 'A');
+                        snprintf(
+                            arg_edt.Get_Text(), sizeof(arg_buf), "%c", missionlist2.Current_Item()->Data.Value + 'A');
                     } else {
-                        sprintf(arg_edt.Get_Text(),
-                                "%c%c",
-                                (missionlist2.Current_Item()->Data.Value) / 26 + 'A' - 1,
-                                (missionlist2.Current_Item()->Data.Value % 26) + 'A');
+                        snprintf(arg_edt.Get_Text(),
+                                 sizeof(arg_buf),
+                                 "%c%c",
+                                 (missionlist2.Current_Item()->Data.Value) / 26 + 'A' - 1,
+                                 (missionlist2.Current_Item()->Data.Value % 26) + 'A');
                     }
                     break;
                 }
@@ -1560,7 +1562,7 @@ char const* TeamTypeClass::Member_Description(void) const
         strcat(buffer, Members[index].Class->IniName);
         strcat(buffer, ":");
 
-        sprintf(txt, "%d", Members[index].Quantity);
+        snprintf(txt, sizeof(txt), "%d", Members[index].Quantity);
         strcat(buffer, txt);
 
         if (index < ClassCount - 1) {
@@ -1609,14 +1611,15 @@ char const* TeamTypeClass::Description(void) const
         }
     }
 
-    sprintf(_buffer,
-            "%s\t%s\t%c%s\t%d\t%s",
-            IniName,
-            HouseTypeClass::As_Reference(House).Suffix,
-            extra,
-            loc,
-            MissionCount,
-            Member_Description());
+    snprintf(_buffer,
+             sizeof(_buffer),
+             "%s\t%s\t%c%s\t%d\t%s",
+             IniName,
+             HouseTypeClass::As_Reference(House).Suffix,
+             extra,
+             loc,
+             MissionCount,
+             Member_Description());
     return (_buffer);
 }
 
@@ -1640,7 +1643,7 @@ char const* TeamMissionClass::Description(int index) const
 {
     static char buffer[64];
 
-    sprintf(buffer, "%d\t%s", index, TeamTypeClass::Name_From_Mission(Mission));
+    snprintf(buffer, sizeof(buffer), "%d\t%s", index, TeamTypeClass::Name_From_Mission(Mission));
 
     switch (TeamMission_Needs(Mission)) {
     case NEED_MISSION:
@@ -1652,11 +1655,11 @@ char const* TeamMissionClass::Description(int index) const
         break;
 
     case NEED_NUMBER:
-        sprintf(&buffer[strlen(buffer)], "%d", Data.Value);
+        snprintf(&buffer[strlen(buffer)], sizeof(buffer) - strlen(buffer), "%d", Data.Value);
         break;
 
     case NEED_HEX_NUMBER:
-        sprintf(&buffer[strlen(buffer)], "%x", Data.Value);
+        snprintf(&buffer[strlen(buffer)], sizeof(buffer) - strlen(buffer), "%x", Data.Value);
         break;
 
     case NEED_QUARRY:
@@ -1665,9 +1668,13 @@ char const* TeamMissionClass::Description(int index) const
 
     case NEED_WAYPOINT:
         if (Data.Value < 26) {
-            sprintf(&buffer[strlen(buffer)], "%c", Data.Value + 'A');
+            snprintf(&buffer[strlen(buffer)], sizeof(buffer) - strlen(buffer), "%c", Data.Value + 'A');
         } else {
-            sprintf(&buffer[strlen(buffer)], "%c%c", (Data.Value / 26) + 'A' - 1, (Data.Value % 26) + 'A');
+            snprintf(&buffer[strlen(buffer)],
+                     sizeof(buffer) - strlen(buffer),
+                     "%c%c",
+                     (Data.Value / 26) + 'A' - 1,
+                     (Data.Value % 26) + 'A');
         }
         break;
     }
@@ -1924,7 +1931,7 @@ void TeamTypeClass::Write_INI(CCINIClass& ini)
         char buf[256];
 
         buf[0] = 0;
-        team->Build_INI_Entry(buf);
+        team->Build_INI_Entry(buf, sizeof(buf));
         ini.Put_String(INI_Name(), team->IniName, buf);
     }
 }
@@ -1946,8 +1953,9 @@ void TeamTypeClass::Write_INI(CCINIClass& ini)
  * HISTORY:                                                                                    *
  *   07/30/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TeamTypeClass::Build_INI_Entry(char* buf)
+void TeamTypeClass::Build_INI_Entry(char* buf, size_t size)
 {
+    size_t len;
     int code = 0;
     code |= IsRoundAbout ? 0x0001 : 0;
     code |= IsSuicide ? 0x0002 : 0;
@@ -1958,34 +1966,45 @@ void TeamTypeClass::Build_INI_Entry(char* buf)
     /*
     **	Output the general data for this team type.
     */
-    sprintf(buf,
-            "%d,%d,%d,%d,%d,%d,%d",
-            House,
-            code,
-            RecruitPriority,
-            InitNum,
-            MaxAllowed,
-            Origin,
-            TriggerTypes.Logical_ID(Trigger));
-    buf += strlen(buf);
+    snprintf(buf,
+             size,
+             "%d,%d,%d,%d,%d,%d,%d",
+             House,
+             code,
+             RecruitPriority,
+             InitNum,
+             MaxAllowed,
+             Origin,
+             TriggerTypes.Logical_ID(Trigger));
+    len = strlen(buf);
+    buf += len;
+    size -= len;
 
     /*
     **	For every class in the team, record the class's name & desired count
     */
-    sprintf(buf, ",%d", ClassCount);
-    buf += strlen(buf);
+    snprintf(buf, size, ",%d", ClassCount);
+    len = strlen(buf);
+    buf += len;
+    size -= len;
     for (int i = 0; i < ClassCount; i++) {
-        sprintf(buf, ",%s:%d", Members[i].Class->IniName, Members[i].Quantity);
-        buf += strlen(buf);
+        snprintf(buf, size, ",%s:%d", Members[i].Class->IniName, Members[i].Quantity);
+        len = strlen(buf);
+        buf += len;
+        size -= len;
     }
 
     /*
     **	Record the # of missions, and each mission name & argument value.
     */
-    sprintf(buf, ",%d", MissionCount);
-    buf += strlen(buf);
+    snprintf(buf, size, ",%d", MissionCount);
+    len = strlen(buf);
+    buf += len;
+    size -= len;
     for (int i = 0; i < MissionCount; i++) {
-        sprintf(buf, ",%d:%d", MissionList[i].Mission, MissionList[i].Data.Value);
-        buf += strlen(buf);
+        snprintf(buf, size, ",%d:%d", MissionList[i].Mission, MissionList[i].Data.Value);
+        len = strlen(buf);
+        buf += len;
+        size -= len;
     }
 }

@@ -3883,16 +3883,17 @@ void UnitClass::Write_INI(CCINIClass& ini)
             char uname[12];
             char buf[128];
 
-            sprintf(uname, "%d", index);
-            sprintf(buf,
-                    "%s,%s,%d,%u,%d,%s,%s",
-                    unit->House->Class->IniName,
-                    unit->Class->IniName,
-                    unit->Health_Ratio(),
-                    Coord_Cell(unit->Coord),
-                    unit->PrimaryFacing.Current(),
-                    MissionClass::Mission_Name(unit->Mission),
-                    unit->Trigger ? unit->Trigger->Get_Name() : "None");
+            snprintf(uname, sizeof(uname), "%d", index);
+            snprintf(buf,
+                     sizeof(buf),
+                     "%s,%s,%d,%u,%d,%s,%s",
+                     unit->House->Class->IniName,
+                     unit->Class->IniName,
+                     unit->Health_Ratio(),
+                     Coord_Cell(unit->Coord),
+                     unit->PrimaryFacing.Current(),
+                     MissionClass::Mission_Name(unit->Mission),
+                     unit->Trigger ? unit->Trigger->Get_Name() : "None");
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

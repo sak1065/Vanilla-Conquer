@@ -46,7 +46,9 @@ bool Read_Private_Config_Struct(FileClass& file, NewConfigType* config);
 void Print_Error_End_Exit(char* string);
 void Print_Error_Exit(char* string);
 
-#ifdef SDL_BUILD
+#ifdef SDL3_BUILD
+#include <SDL3/SDL.h>
+#elif defined(SDL_BUILD)
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #endif
@@ -727,7 +729,11 @@ void Emergency_Exit(int code)
     /*
     ** Post a message to our message handler to tell it to clean up.
     */
-#ifdef SDL_BUILD
+#ifdef SDL3_BUILD
+    SDL_Event sdlevent = {};
+    sdlevent.type = SDL_EVENT_QUIT;
+    SDL_PushEvent(&sdlevent);
+#elif defined(SDL_BUILD)
     SDL_Event sdlevent;
     sdlevent.type = SDL_QUIT;
     SDL_PushEvent(&sdlevent);

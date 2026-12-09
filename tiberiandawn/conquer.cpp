@@ -898,7 +898,7 @@ static void Message_Input(KeyNumType& input)
 
                             id = Ipx.Connection_ID(input - KN_F1);
                             MessageAddress = (*(Ipx.Connection_Address(id)));
-                            sprintf(txt, Text_String(TXT_TO), Ipx.Connection_Name(id));
+                            snprintf(txt, sizeof(txt), Text_String(TXT_TO), Ipx.Connection_Name(id));
 
                             Messages.Add_Edit(MPlayerTColors[MPlayerColorIdx],
                                               TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW,
@@ -1281,7 +1281,7 @@ void Call_Back(void)
                             }
 
                             if (msg_ok) {
-                                sprintf(txt, Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
+                                snprintf(txt, sizeof(txt), Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
                                 magic_number = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 4));
                                 crc = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 2));
                                 color = MPlayerID_To_ColorIndex(GPacket.Message.ID);
@@ -1341,7 +1341,7 @@ char const* Language_Name(char const* basename)
     if (!basename)
         return (NULL);
 
-    sprintf(_fullname, "%s.ENG", basename);
+    snprintf(_fullname, sizeof(_fullname), "%s.ENG", basename);
     return (_fullname);
 }
 
@@ -2356,7 +2356,7 @@ char const* Fading_Table_Name(char const* base, TheaterType theater)
     static char _buffer[_MAX_FNAME + _MAX_EXT];
     char root[_MAX_FNAME];
 
-    sprintf(root, "%1.1s%s", Theaters[theater].Root, base);
+    snprintf(root, sizeof(root), "%1.1s%s", Theaters[theater].Root, base);
     _makepath(_buffer, NULL, NULL, root, ".MRF");
     return (_buffer);
 }
@@ -3920,7 +3920,7 @@ void const* Hires_Retrieve(const char* name)
     char filename[30];
 
     if (SeenBuff.Get_Width() != 320) {
-        sprintf(filename, "H%s", name);
+        snprintf(filename, sizeof(filename), "H%s", name);
     } else {
         strcpy(filename, name);
     }

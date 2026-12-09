@@ -609,7 +609,7 @@ int MapEditClass::Load_Scenario(void)
 
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
         if (scen_nump < 100) {
-            sprintf(scen_buf, "%d", scen_nump); // init edit buffer
+            snprintf(scen_buf, sizeof(scen_buf), "%d", scen_nump); // init edit buffer
         } else {
             char first = scen_nump / 36;
             char second = scen_nump % 36;
@@ -2389,19 +2389,19 @@ int MapEditClass::Load_Scenario(void)
                 dotext = false;
                 Hide_Mouse();
 
-                sprintf(statictechbuff, "%2d", techlevel.Get_Value());
+                snprintf(statictechbuff, sizeof(statictechbuff), "%2d", techlevel.Get_Value());
                 techstatic.Set_Text(statictechbuff);
                 techstatic.Draw_Me();
 
-                sprintf(staticcreditbuff, "$%-7d", creditbtn.Get_Value() * 100);
+                snprintf(staticcreditbuff, sizeof(staticcreditbuff), "$%-7d", creditbtn.Get_Value() * 100);
                 creditstatic.Set_Text(staticcreditbuff);
                 creditstatic.Draw_Me();
 
-                sprintf(staticmaxunitbuff, "%4d", maxunit.Get_Value());
+                snprintf(staticmaxunitbuff, sizeof(staticmaxunitbuff), "%4d", maxunit.Get_Value());
                 maxunitstatic.Set_Text(staticmaxunitbuff);
                 maxunitstatic.Draw_Me();
 
-                sprintf(staticsmartiesbuff, "%2d", smarties.Get_Value());
+                snprintf(staticsmartiesbuff, sizeof(staticsmartiesbuff), "%2d", smarties.Get_Value());
                 smartiesstatic.Set_Text(staticsmartiesbuff);
                 smartiesstatic.Draw_Me();
 

@@ -1301,7 +1301,7 @@ void MapEditClass::AI(KeyNumType& input, int x, int y)
             /*
             **	Update text label
             */
-            sprintf(HealthBuf, "%d", strength);
+            snprintf(HealthBuf, sizeof(HealthBuf), "%d", strength);
         }
         input = KN_NONE;
         break;
@@ -1418,7 +1418,7 @@ void MapEditClass::Draw_It(bool forced)
             */
             label = Text_String(CurrentObject[0]->Full_Name());
             tptr = label;
-            sprintf(buf, "%s (%d)", tptr, CurrentObject[0]->As_Target());
+            snprintf(buf, sizeof(buf), "%s (%d)", tptr, CurrentObject[0]->As_Target());
 
             /*
             **	print the label

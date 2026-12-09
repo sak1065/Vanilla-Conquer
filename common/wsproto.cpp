@@ -345,7 +345,7 @@ bool WinsockInterfaceClass::Init(void)
 #if defined _WIN32
     if (rc != 0) {
         char out[128];
-        sprintf(out, "TS: Winsock failed to initialise - error code %d.\n", GetLastError());
+        snprintf(out, sizeof(out), "TS: Winsock failed to initialise - error code %d.\n", GetLastError());
         OutputDebugStringA(out);
         return (false);
     }
@@ -571,7 +571,7 @@ bool WinsockInterfaceClass::Set_Socket_Options(void)
     int err = setsockopt(Socket, SOL_SOCKET, SO_RCVBUF, (char*)&socket_receive_buffer_size, 4);
     if (err == INVALID_SOCKET) {
         char out[128];
-        sprintf(out, "TS: Failed to set socket option SO_RCVBUF - error code %d.\n", LastSocketError);
+        snprintf(out, sizeof(out), "TS: Failed to set socket option SO_RCVBUF - error code %d.\n", LastSocketError);
         fprintf(stderr, "%s", out);
         assert(err != INVALID_SOCKET);
     }
@@ -582,7 +582,7 @@ bool WinsockInterfaceClass::Set_Socket_Options(void)
     err = setsockopt(Socket, SOL_SOCKET, SO_SNDBUF, (char*)&socket_transmit_buffer_size, 4);
     if (err == INVALID_SOCKET) {
         char out[128];
-        sprintf(out, "TS: Failed to set socket option SO_SNDBUF - error code %d.\n", LastSocketError);
+        snprintf(out, sizeof(out), "TS: Failed to set socket option SO_SNDBUF - error code %d.\n", LastSocketError);
         fprintf(stderr, "%s", out);
         assert(err != INVALID_SOCKET);
     }

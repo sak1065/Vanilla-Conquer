@@ -459,7 +459,7 @@ bool ThemeClass::Is_Allowed(ThemeType index) const
     if (Is_Demo()) {
         char buffer[128];
 
-        sprintf(buffer, "%s.AUD", Base_Name(index));
+        snprintf(buffer, sizeof(buffer), "%s.AUD", Base_Name(index));
         CCFileClass file(buffer);
         if (_themes[index].Scenario == 99 || !file.Is_Available()) {
             _themes[index].Scenario = 99;

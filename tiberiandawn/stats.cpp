@@ -243,7 +243,7 @@ void Send_Statistics_Packet(void)
         */
         char fname[_MAX_FNAME + _MAX_EXT + 4];
         char namebuffer[40];
-        sprintf(fname, "%s.INI", Scen.ScenarioName);
+        snprintf(fname, sizeof(fname), "%s.INI", Scen.ScenarioName);
         CCFileClass fileo;
         INIClass ini;
         fileo.Set_Name(fname);
@@ -360,7 +360,7 @@ void Send_Statistics_Packet(void)
         ** C&C 95 version/build date
         */
         char version[128];
-        sprintf(version, "%d%s", Version_Number(), VersionText);
+        snprintf(version, sizeof(version), "%d%s", Version_Number(), VersionText);
         stats.Add_Field(FIELD_GAME_VERSION, version);
 
         int64_t build_time = GitCommitTimeStamp;

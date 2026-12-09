@@ -582,15 +582,16 @@ void AircraftClass::Write_INI(CCINIClass& ini)
             char uname[12];
             char buf[128];
 
-            sprintf(uname, "%03d", index);
-            sprintf(buf,
-                    "%s,%s,%d,%u,%d,%s",
-                    unit->House->Class->IniName,
-                    unit->Class->IniName,
-                    unit->Health_Ratio(),
-                    Coord_Cell(unit->Coord),
-                    unit->PrimaryFacing.Current(),
-                    MissionClass::Mission_Name(unit->Mission));
+            snprintf(uname, sizeof(uname), "%03d", index);
+            snprintf(buf,
+                     sizeof(buf),
+                     "%s,%s,%d,%u,%d,%s",
+                     unit->House->Class->IniName,
+                     unit->Class->IniName,
+                     unit->Health_Ratio(),
+                     Coord_Cell(unit->Coord),
+                     unit->PrimaryFacing.Current(),
+                     MissionClass::Mission_Name(unit->Mission));
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

@@ -582,7 +582,7 @@ int Com_Scenario_Dialog(void)
             - Erase an old message first
             ..................................................................*/
             if (display >= REDRAW_MESSAGE) {
-                sprintf(txt, "%d ", MPlayerUnitCount);
+                snprintf(txt, sizeof(txt), "%d ", MPlayerUnitCount);
                 Fancy_Text_Print(txt,
                                  d_count_x + d_count_w + 3 * factor,
                                  d_count_y,
@@ -591,9 +591,9 @@ int Com_Scenario_Dialog(void)
                                  TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
                 if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                    sprintf(txt, "%d ", BuildLevel);
+                    snprintf(txt, sizeof(txt), "%d ", BuildLevel);
                 } else {
-                    sprintf(txt, "**");
+                    snprintf(txt, sizeof(txt), "**");
                 }
                 Fancy_Text_Print(txt,
                                  d_level_x + d_level_w + 3 * factor,
@@ -601,7 +601,7 @@ int Com_Scenario_Dialog(void)
                                  CC_GREEN,
                                  BLACK,
                                  TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
-                sprintf(txt, "%d ", MPlayerCredits);
+                snprintf(txt, sizeof(txt), "%d ", MPlayerCredits);
                 Fancy_Text_Print(txt,
                                  d_credits_x + d_credits_w + 3 * factor,
                                  d_credits_y,
@@ -609,7 +609,7 @@ int Com_Scenario_Dialog(void)
                                  BLACK,
                                  TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
-                sprintf(txt, "%d ", MPlayerGhosts);
+                snprintf(txt, sizeof(txt), "%d ", MPlayerGhosts);
                 Fancy_Text_Print(txt,
                                  d_aiplayers_x + d_aiplayers_w + 3 * factor,
                                  d_aiplayers_y,

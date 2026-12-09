@@ -1917,7 +1917,7 @@ void RadarClass::Draw_Names(void)
         **	If the house is non-human, generate the message
         */
         if (!ptr->IsHuman) {
-            sprintf(txt, "%s", Text_String(TXT_COMPUTER));
+            snprintf(txt, sizeof(txt), "%s", Text_String(TXT_COMPUTER));
         } else {
 
             /*
@@ -1928,7 +1928,7 @@ void RadarClass::Draw_Names(void)
             id = Build_MPlayerID(c_idx, ptr->ActLike);
             for (i = 0; i < MPlayerCount; i++) {
                 if (id == MPlayerID[i]) {
-                    sprintf(txt, "%s", MPlayerNames[i]);
+                    snprintf(txt, sizeof(txt), "%s", MPlayerNames[i]);
                     break;
                 }
             }
@@ -1949,7 +1949,7 @@ void RadarClass::Draw_Names(void)
                 kills += ptr->UnitsKilled[h];
                 kills += ptr->BuildingsKilled[h];
             }
-            sprintf(txt, "%2d", kills);
+            snprintf(txt, sizeof(txt), "%2d", kills);
             Fancy_Text_Print(txt, RadX + RadOffX + RadIWidth - 2, y, color, BLACK, style | TPF_RIGHT);
 
             y += 6 * factor + 1;

@@ -609,7 +609,7 @@ void EventClass::Execute(void)
         HouseClass* house = Houses.Raw_Ptr(ID);
 
         // sprintf(txt, Text_String(TXT_SPECIAL_WARNING), house->Name);	// Should be IniName? ST - 5/8/2019
-        sprintf(txt, Text_String(TXT_SPECIAL_WARNING), house->IniName);
+        snprintf(txt, sizeof(txt), Text_String(TXT_SPECIAL_WARNING), house->IniName);
         Session.Messages.Add_Message(
             NULL, 0, txt, house->RemapColor, TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, 1200);
         Map.Flag_To_Redraw(false);

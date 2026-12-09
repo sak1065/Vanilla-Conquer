@@ -506,9 +506,9 @@ bool TEventClass::operator()(TDEventClass& td,
  * HISTORY:                                                                                    *
  *   11/28/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TEventClass::Build_INI_Entry(char* ptr) const
+void TEventClass::Build_INI_Entry(char* ptr, size_t size) const
 {
-    sprintf(ptr, "%d,%d,%d", Event, TeamTypes.Logical_ID(Team), Data.Value);
+    snprintf(ptr, size, "%d,%d,%d", Event, TeamTypes.Logical_ID(Team), Data.Value);
 }
 
 /***********************************************************************************************

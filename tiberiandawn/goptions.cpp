@@ -376,7 +376,7 @@ void GameOptionsClass::Process(void)
 #endif
                     BreakoutAllowed = true;
                     char buffer[_MAX_FNAME + _MAX_EXT + 4];
-                    sprintf(buffer, "%s.VQA", BriefMovie);
+                    snprintf(buffer, sizeof(buffer), "%s.VQA", BriefMovie);
                     if (CCFileClass(buffer).Is_Available()) {
                         Play_Movie(BriefMovie);
                     } else {

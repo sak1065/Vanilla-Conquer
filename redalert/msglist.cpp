@@ -336,7 +336,7 @@ TextLabelClass* MessageListClass::Add_Message(char const* name,
     // Combine the name & message text, if there's a name given
     //------------------------------------------------------------------------
     if (name) {
-        sprintf(message, "%s:%s", name, txt);
+        snprintf(message, sizeof(message), "%s:%s", name, txt);
         id = -1;
     } else {
         strcpy(message, txt);
@@ -363,7 +363,7 @@ TextLabelClass* MessageListClass::Add_Message(char const* name,
         //	Bugger. Its too long. Loop through and find out how many chars we can print
         //------------------------------------------------------------------------
         if (name) {
-            sprintf(temp, "%s:", name);
+            snprintf(temp, sizeof(temp), "%s:", name);
             mess_start = (int)strlen(name) + 1;
         } else {
             mess_start = 0;

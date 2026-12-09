@@ -3,7 +3,7 @@
 [English](IMPROVEMENTS.md)
 
 Bu daldaki değişikliklerle ilgili notlar. VanillaRA (`vanillara`) için geçerlidir; görüntü
-değişiklikleri SDL2 sürümü içindir. Ayarlar kullanıcı veri klasöründeki `redalert.ini`
+değişiklikleri SDL2 ve SDL3 sürümleri içindir. Ayarlar kullanıcı veri klasöründeki `redalert.ini`
 dosyasına yazılır (macOS'ta: `~/Library/Application Support/Vanilla-Conquer/vanillara/`).
 Yeni ayarların hepsi varsayılan olarak oyunun orijinal davranışını korur; tek istisna,
 varsayılanı `sharp` olan ölçekleyicidir.
@@ -38,11 +38,11 @@ AlwaysShowPips=no      ; yük, maden miktarı gibi göstergeler, birlik seçilme
 Başka oyuncuların birliklerinin can çubukları yalnızca görebildiğin hücrelerde çizilir;
 böylece savaş sisinin gizlediği şeyleri ele vermez.
 
-## Görüntü (SDL2)
+## Görüntü (SDL2 ve SDL3)
 
 ```ini
 [Video]
-Scaler=sharp           ; sharp ya da bir SDL ölçekleme kalitesi: nearest, linear, best
+Scaler=sharp           ; sharp, xbr ya da bir SDL ölçekleme kalitesi: nearest, linear, best
 IntegerScaling=no      ; yalnızca tam sayı katlarıyla büyütme, oyunun etrafında boşluk kalır
 GameScale=0            ; 1-8: ekran boyutuna göre geniş görünüm (0 = kapalı)
 GameWidth=0            ; oyun pikseli cinsinden sabit boyutlu geniş görünüm (0 = kapalı)
@@ -53,6 +53,12 @@ GameHeight=0
 - **Keskin ölçekleme (sharp):** görüntü önce en yakın komşu yöntemiyle tam sayı katına
   büyütülür, sonra pencere boyutuna yumuşak ölçeklenir. Pikseller hem keskin kalır hem de
   eşit boyutta görünür.
+- **xBR ölçekleme (`Scaler=xbr`):** birliklerin, binaların, arazinin ve yazıların kenarlarını
+  yumuşatır; oyun pikselleri kare kare görünmez. Görüntü xBR piksel sanatı büyütücüsüyle 2, 3
+  ya da 4 kat büyütülür, sonra pencere boyutuna yumuşak ölçeklenir. İşlemcinin birden çok
+  çekirdeğinde çalışır ve Apple M serisi bir Mac'te kare başına 1-2 ms sürer. Binaların
+  gölgesi gibi kumlanmış dokular hafif kıvrımlı görünür. Pencere oyundan büyük değilse bunun
+  yerine keskin ölçekleme kullanılır.
 - **Geniş görünüm:** oyun sırasında oyun ekranı 640x400'den büyük olabilir, böylece savaş
   alanının daha büyük bir kısmı görünür. Yan menü ekranın sağ kenarına taşınır.
   - `GameWidth`/`GameHeight` boyutu doğrudan belirler: 640x400'den 2560x1600'e kadar.
@@ -98,6 +104,46 @@ Language=Turkish       ; English (varsayılan, oyun verisinden) veya Turkish
 - Yazı çizimi, yazı tipinde karşılığı olmayan karakter kodlarını atlar. Oyunun hiçbir yazı
   tipinde 256 kodun hepsi için tablo yok; bu yüzden bu karakterler (örneğin ağ sohbetinde)
   eskiden yazı tipinin sonunu aşarak okunuyordu.
+
+## Kod güncellemeleri
+
+- **SDL3:** oyun SDL2 yerine SDL3 ile de derlenebilir (`-DSDL3=ON`). SDL3 arka ucunun görüntü
+  özellikleri aynıdır: yüksek DPI, sharp ve xBR ölçekleyicileri, geniş görünüm, tam sayı
+  ölçekleme, donanım ve yazılım imleci. Klavye, fare ve oyun kumandası da aynı şekilde çalışır.
+  Ayarlar değişmez; SDL3, SDL2 ile aynı tuş kodlarını kullanır. Varsayılan SDL2 olarak kalır,
+  çünkü CI görüntülerinde ve birçok Linux dağıtımında SDL3 henüz yok. (macOS'ta Homebrew'un
+  SDL2'si zaten SDL3 üzerinde çalışan bir uyumluluk katmanıdır.)
+- xBR ölçekleyicisi opak pikseller üretir. Eskiden alfa baytları 0'dı; bazı pencere sistemleri
+  bunu saydam gösterebilir.
+- Kod C++17 ile derlenir. C++17'nin artık kabul etmediği `register` anahtar sözcüğü kaldırıldı.
+- Derlenen tüm kod (Red Alert, Tiberian Dawn, ortak kod, araçlar ve remaster DLL kodu)
+  `sprintf`/`vsprintf` yerine `snprintf`/`vsnprintf` kullanır. Boyut, hedef dizinin boyutudur;
+  `new` ile ayrılan tamponlarda ise ayrılan boyuttur. Sığmayan metin tamponun sonunu aşarak
+  yazılmaz, kısaltılır. macOS derleyicisi de artık `sprintf` için uyarı vermez (yaklaşık 300
+  uyarı). Hiç derlenmeyen koddaki çağrılar (`#if 0` blokları, eski Westwood Online kodu)
+  değiştirilmedi.
+- Takım türlerinin ve tetikleyicilerin INI satırlarını (Red Alert) ve senaryo dosya adlarını
+  (Tiberian Dawn) oluşturan fonksiyonlar artık tamponun boyutunu da alır.
+- Tiberian Dawn: ağ diyaloğundaki kredi kutusu 4 hane alır. 9999'un üstündeki krediler
+  (null-modem diyaloğu 10000'e izin verir) artık 9999 ile sınırlanır. Eskiden bu sayı kutunun
+  tamponunun sonunu 1 bayt aşarak yazılıyordu.
+- İki oyunda da kayıt açıklamaları daha güvenli işlenir.
+  - Kaydetme ekranında bir oyun seçilince listedeki metin ("(Allies) " ve açıklama) sınırsız
+    olarak 40 ya da 44 baytlık bir tampona kopyalanıyordu. Red Alert'te 39 karakterlik bir
+    açıklama bile tamponu taşırıyordu. Artık önce "(...)" öneki atlanır; kopya sınırlıdır ve
+    edit kutusunun aldığı 39 karakterde kesilir.
+  - Kayıt listesi her kayıt dosyasının açıklamasını daha güvenli okur. Açıklaması 2
+    karakterden kısa olan ya da sonu olmayan bozuk bir kayıt dosyası, oyunun açıklama
+    tamponunun dışını okumasına veya oraya yazmasına artık yol açmaz. Dosya okunamazsa
+    listede bellekte kalan eski veri yerine boş bir açıklama görünür.
+  - Kaydederken açıklama 40 karakterde kesilir; böylece CR/LF ve son baytlar her zaman sığar.
+    Tiberian Dawn'da 41 veya daha uzun bir açıklama CTRL-Z baytını tamponun 1 bayt dışına
+    yazıyordu ve yığında kalan baytlar kayıt dosyasına yazılıyordu.
+  - Listedeki "Boş yer" ve "(eski)" metinleri de sınırlı kopyalanır; böylece uzun bir çeviri
+    liste girdisini taşıramaz.
+- `strtrim` (ortak kod), yalnızca boşluktan oluşan bir metnin sonundan bir bayt öteye
+  yazıyordu. Böyle bir metin artık yalnızca boşaltılır. Bu, `strtrim` kullanan INI ve satır
+  okuma kodunu da korur.
 
 ## Geliştirme araçları
 

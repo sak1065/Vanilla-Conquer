@@ -1119,7 +1119,7 @@ static void Message_Input(KeyNumType& input)
             } else if ((input - KN_F1) < Ipx.Num_Connections() && !Session.ObiWan) {
                 id = Ipx.Connection_ID(input - KN_F1);
                 Session.MessageAddress = (*(Ipx.Connection_Address(id)));
-                sprintf(txt, Text_String(TXT_TO), Ipx.Connection_Name(id));
+                snprintf(txt, sizeof(txt), Text_String(TXT_TO), Ipx.Connection_Name(id));
 
                 Session.Messages.Add_Edit(
                     Session.ColorIdx, TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, txt, 0, 232 * RESFACTOR);
@@ -1499,7 +1499,7 @@ char const* Language_Name(char const* basename)
     if (!basename)
         return (NULL);
 
-    sprintf(_fullname, "%s.ENG", basename);
+    snprintf(_fullname, sizeof(_fullname), "%s.ENG", basename);
     return (_fullname);
 }
 
@@ -2631,7 +2631,7 @@ char const* Fading_Table_Name(char const* base, TheaterType theater)
     static char _buffer[_MAX_FNAME + _MAX_EXT];
     char root[_MAX_FNAME];
 
-    sprintf(root, "%1.1s%s", Theaters[theater].Root, base);
+    snprintf(root, sizeof(root), "%1.1s%s", Theaters[theater].Root, base);
     _makepath(_buffer, NULL, NULL, root, ".MRF");
     return (_buffer);
 }
@@ -4431,7 +4431,7 @@ void* Hires_Load(char* name)
     int length;
     void* return_ptr;
 
-    sprintf(filename, "H%s", name);
+    snprintf(filename, sizeof(filename), "H%s", name);
     CCFileClass file(filename);
 
     if (file.Is_Available()) {

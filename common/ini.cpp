@@ -567,7 +567,7 @@ bool INIClass::Put_UUBlock(char const* section, void const* block, int len)
         if (length == 0)
             break;
 
-        sprintf(sbuffer, "%d", counter);
+        snprintf(sbuffer, sizeof(sbuffer), "%d", counter);
         Put_String(section, sbuffer, buffer);
         counter++;
     }
@@ -658,7 +658,7 @@ bool INIClass::Put_TextBlock(char const* section, char const* text)
         buffer[75] = '\0';
 
         char b[32];
-        sprintf(b, "%d", index);
+        snprintf(b, sizeof(b), "%d", index);
 
         /*
         **	Scan backward looking for a good break position.
@@ -783,15 +783,15 @@ bool INIClass::Put_Int(char const* section, char const* entry, int number, int f
     switch (format) {
     default:
     case 0:
-        sprintf(buffer, "%d", number);
+        snprintf(buffer, sizeof(buffer), "%d", number);
         break;
 
     case 1:
-        sprintf(buffer, "%Xh", number);
+        snprintf(buffer, sizeof(buffer), "%Xh", number);
         break;
 
     case 2:
-        sprintf(buffer, "$%X", number);
+        snprintf(buffer, sizeof(buffer), "$%X", number);
         break;
     }
     return (Put_String(section, entry, buffer));
@@ -866,7 +866,7 @@ bool INIClass::Put_Hex(char const* section, char const* entry, int number)
 {
     char buffer[MAX_LINE_LENGTH];
 
-    sprintf(buffer, "%X", number);
+    snprintf(buffer, sizeof(buffer), "%X", number);
     return (Put_String(section, entry, buffer));
 }
 

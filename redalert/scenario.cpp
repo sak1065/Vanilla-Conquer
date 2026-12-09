@@ -390,7 +390,7 @@ bool Start_Scenario(char* name, bool briefing)
 #else
     char buffer[25];
     if (Scen.BriefMovie != VQ_NONE) {
-        sprintf(buffer, "%s.VQA", VQName[Scen.BriefMovie]);
+        snprintf(buffer, sizeof(buffer), "%s.VQA", VQName[Scen.BriefMovie]);
     }
     bool show_briefing = Scen.BriefMovie == VQ_NONE || !CCFileClass(buffer).Is_Available();
 #ifdef VC_DEV_TOOLS
@@ -554,7 +554,7 @@ bool Read_Scenario(char* name)
 #ifdef REMASTER_BUILD
         char message[200];
         if (name) {
-            sprintf(message, "Failed to load scenario %s", name);
+            snprintf(message, sizeof(message), "Failed to load scenario %s", name);
             GlyphX_Debug_Print(message);
         } else {
             GlyphX_Debug_Print("Failed to load scenario");
@@ -1027,7 +1027,7 @@ void Do_Win(void)
                 strcpy(scenarioname, Scen.ScenarioName);
                 char buf[12];
                 Scen.Scenario++;
-                sprintf(buf, "%02d", Scen.Scenario);
+                snprintf(buf, sizeof(buf), "%02d", Scen.Scenario);
                 memcpy(&scenarioname[3], buf, 2);
                 Scen.Set_Scenario_Name(scenarioname);
             } else {
@@ -1399,7 +1399,7 @@ bool Restate_Mission(char const* name, int button1, int button2)
         bool brief = true;
         char buffer[25];
         if (Scen.BriefMovie != VQ_NONE) {
-            sprintf(buffer, "%s.VQA", VQName[Scen.BriefMovie]);
+            snprintf(buffer, sizeof(buffer), "%s.VQA", VQName[Scen.BriefMovie]);
         }
 
         if (Scen.BriefMovie == VQ_NONE || !CCFileClass(buffer).Is_Available()) {
@@ -1945,7 +1945,7 @@ void ScenarioClass::Set_Scenario_Name(int scenario, ScenarioPlayerType player, S
         ** Find which variations are available for this scenario
         */
         for (i = SCEN_VAR_FIRST; i < SCEN_VAR_COUNT; i++) {
-            sprintf(fname, "SC%c%02d%c%c.INI", c_player, scenario, c_dir, 'A' + i);
+            snprintf(fname, sizeof(fname), "SC%c%02d%c%c.INI", c_player, scenario, c_dir, 'A' + i);
             if (!CCFileClass(fname).Is_Available()) {
                 break;
             }
@@ -1987,7 +1987,7 @@ void ScenarioClass::Set_Scenario_Name(int scenario, ScenarioPlayerType player, S
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98                                                                             \
                   // Mono_Printf("In set_scenario_name, scenario # = %d\n",scenario);Keyboard->Get();Keyboard->Get();
     if (scenario < 100) {
-        sprintf(ScenarioName, "SC%c%02d%c%c.INI", c_player, scenario, c_dir, c_var);
+        snprintf(ScenarioName, sizeof(ScenarioName), "SC%c%02d%c%c.INI", c_player, scenario, c_dir, c_var);
     } else {
         char first = (scenario / 36) + 'A';
         char second = scenario % 36;
@@ -1998,10 +1998,10 @@ void ScenarioClass::Set_Scenario_Name(int scenario, ScenarioPlayerType player, S
             second = (second - 10) + 'A';
         }
 
-        sprintf(ScenarioName, "SC%c%c%c%c%c.INI", c_player, first, second, c_dir, c_var);
+        snprintf(ScenarioName, sizeof(ScenarioName), "SC%c%c%c%c%c.INI", c_player, first, second, c_dir, c_var);
     }
 #else
-    sprintf(ScenarioName, "SC%c%02d%c%c.INI", c_player, scenario, c_dir, c_var);
+    snprintf(ScenarioName, sizeof(ScenarioName), "SC%c%02d%c%c.INI", c_player, scenario, c_dir, c_var);
 #endif
 }
 

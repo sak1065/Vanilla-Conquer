@@ -101,7 +101,7 @@ int MapEditClass::New_Scenario(void)
     ScenPlayer = player;
     ScenDir = dir;
     ScenVar = var;
-    Set_Scenario_Name(Scen.ScenarioName, scen_num, player, dir, var);
+    Set_Scenario_Name(Scen.ScenarioName, sizeof(Scen.ScenarioName), scen_num, player, dir, var);
 
     /*
     ----------------------------- Create houses ------------------------------
@@ -201,7 +201,7 @@ int MapEditClass::Load_Scenario(void)
     ScenPlayer = player;
     ScenDir = dir;
     ScenVar = var;
-    Set_Scenario_Name(Scen.ScenarioName, scen_num, player, dir, var);
+    Set_Scenario_Name(Scen.ScenarioName, sizeof(Scen.ScenarioName), scen_num, player, dir, var);
 
     /*------------------------------------------------------------------------
     Read_Scenario_Ini() must be able to set PlayerPtr to the right house:
@@ -285,7 +285,7 @@ int MapEditClass::Save_Scenario(void)
     /*
     ------------------- Warning if scenario already exists -------------------
     */
-    Set_Scenario_Name(fname, scen_num, player, dir, var);
+    Set_Scenario_Name(fname, sizeof(fname), scen_num, player, dir, var);
     fp = fopen(fname, "rb");
     if (fp) {
         fclose(fp);
@@ -304,7 +304,7 @@ int MapEditClass::Save_Scenario(void)
     ScenPlayer = player;
     ScenDir = dir;
     ScenVar = var;
-    Set_Scenario_Name(Scen.ScenarioName, scen_num, player, dir, var);
+    Set_Scenario_Name(Scen.ScenarioName, sizeof(Scen.ScenarioName), scen_num, player, dir, var);
 
     /*------------------------------------------------------------------------
     Player may have changed from GDI to NOD, so change playerptr accordingly
@@ -620,7 +620,7 @@ int MapEditClass::Pick_Scenario(char const* caption,
     */
     Set_Logic_Page(SeenBuff);
 
-    sprintf(scen_buf, "%d", (*scen_nump)); // init edit buffer
+    snprintf(scen_buf, sizeof(scen_buf), "%d", (*scen_nump)); // init edit buffer
     editbtn.Set_Text(scen_buf, 5);
 
     varabtn.Turn_Off();
@@ -1255,22 +1255,22 @@ int MapEditClass::Size_Map(int x, int y, int w, int h)
                 */
                 txt_x = D_DIALOG_X + D_DIALOG_W / 8;
                 txt_y = D_DIALOG_Y + D_DIALOG_H - D_OK_H - 10 - 22;
-                sprintf(txt, "%d", map_x1 - D_BORD_X1 - 1);
+                snprintf(txt, sizeof(txt), "%d", map_x1 - D_BORD_X1 - 1);
                 Fancy_Text_Print(
                     txt, txt_x, txt_y, CC_GREEN, TBLACK, TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
                 txt_x += (D_DIALOG_W - 20) / 4;
-                sprintf(txt, "%d", map_y1 - D_BORD_Y1 - 1);
+                snprintf(txt, sizeof(txt), "%d", map_y1 - D_BORD_Y1 - 1);
                 Fancy_Text_Print(
                     txt, txt_x, txt_y, CC_GREEN, TBLACK, TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
                 txt_x += (D_DIALOG_W - 20) / 4;
-                sprintf(txt, "%d", map_x2 - map_x1 + 1);
+                snprintf(txt, sizeof(txt), "%d", map_x2 - map_x1 + 1);
                 Fancy_Text_Print(
                     txt, txt_x, txt_y, CC_GREEN, TBLACK, TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
                 txt_x += (D_DIALOG_W - 20) / 4;
-                sprintf(txt, "%d", map_y2 - map_y1 + 1);
+                snprintf(txt, sizeof(txt), "%d", map_y2 - map_y1 + 1);
                 Fancy_Text_Print(
                     txt, txt_x, txt_y, CC_GREEN, TBLACK, TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
             }
@@ -1955,16 +1955,16 @@ int MapEditClass::Scenario_Dialog(void)
     /*
     .......................... Init credits buffers ..........................
     */
-    sprintf(level_buf, "%d", BuildLevel);
+    snprintf(level_buf, sizeof(level_buf), "%d", BuildLevel);
     leveledt.Set_Text(level_buf, 4);
 
-    sprintf(gdicred_buf, "%d", gdi_credits);
+    snprintf(gdicred_buf, sizeof(gdicred_buf), "%d", gdi_credits);
     gdicred.Set_Text(gdicred_buf, 8);
 
-    sprintf(nodcred_buf, "%d", nod_credits);
+    snprintf(nodcred_buf, sizeof(nodcred_buf), "%d", nod_credits);
     nodcred.Set_Text(nodcred_buf, 8);
 
-    sprintf(neutcred_buf, "%d", neut_credits);
+    snprintf(neutcred_buf, sizeof(neutcred_buf), "%d", neut_credits);
     neutcred.Set_Text(neutcred_buf, 8);
 
     theaterbtn.Set_Selected_Index(orig_theater - THEATER_NONE - 1);
@@ -2557,11 +2557,12 @@ int MapEditClass::Select_Trigger(void)
         .....................................................................*/
         // trigtext[i] = (char *)HidPage.Get_Graphic_Buffer()->Get_Buffer() + 60 * i;
         trigtext[i] = new char[255];
-        sprintf(trigtext[i],
-                "%s\t%s\t%s\t",
-                Triggers.Ptr(i)->Get_Name(),
-                TriggerClass::Name_From_Event(Triggers.Ptr(i)->Event),
-                TriggerClass::Name_From_Action(Triggers.Ptr(i)->Action));
+        snprintf(trigtext[i],
+                 255,
+                 "%s\t%s\t%s\t",
+                 Triggers.Ptr(i)->Get_Name(),
+                 TriggerClass::Name_From_Event(Triggers.Ptr(i)->Event),
+                 TriggerClass::Name_From_Action(Triggers.Ptr(i)->Action));
 
         /*
         ......................... Add on the house ID .........................
@@ -3110,7 +3111,7 @@ int MapEditClass::Edit_Trigger(void)
     name_edt.Set_Text(namebuf, 5);
 
     if (TriggerClass::Event_Need_Data(event_idx)) {
-        sprintf(databuf, "%d", CurTrigger->Data); // Credits/Time
+        snprintf(databuf, sizeof(databuf), "%d", CurTrigger->Data); // Credits/Time
         data_edt.Set_Text(databuf, 8);
     }
 
@@ -3280,7 +3281,7 @@ int MapEditClass::Edit_Trigger(void)
             semipersistbtn.Add_Tail(*commands);
             if (TriggerClass::Event_Need_Data(event_idx)) {
                 data_edt.Add_Tail(*commands);
-                sprintf(databuf, "%d", CurTrigger->Data);
+                snprintf(databuf, sizeof(databuf), "%d", CurTrigger->Data);
                 data_edt.Set_Text(databuf, 8);
             }
             if (TriggerClass::Event_Need_House(event_idx)) {
@@ -3634,7 +3635,7 @@ int MapEditClass::Import_Triggers(void)
         /*
         ** Generate the descriptive string
         */
-        sprintf(item, " %s\t%s\t%s\t", entry, eventptr, actionptr);
+        snprintf(item, 60, " %s\t%s\t%s\t", entry, eventptr, actionptr);
 
         /*
         ** Add house name if needed
@@ -3642,12 +3643,12 @@ int MapEditClass::Import_Triggers(void)
         if (TriggerClass::Event_Need_House(TriggerClass::Event_From_Name(eventptr))) {
             HousesType house = HouseTypeClass::From_Name(houseptr);
             if (house != HOUSE_NONE) {
-                strcat(item, HouseTypeClass::As_Reference(house).Suffix);
+                strncat(item, HouseTypeClass::As_Reference(house).Suffix, 60 - strlen(item) - 1);
             } else {
-                strcat(item, "!!!");
+                strncat(item, "!!!", 60 - strlen(item) - 1);
             }
         } else {
-            strcat(item, "   ");
+            strncat(item, "   ", 60 - strlen(item) - 1);
         }
 
         /*
@@ -3978,14 +3979,14 @@ int MapEditClass::Import_Teams(void)
         /*
         ** Generate the descriptive string
         */
-        sprintf(item, " %s\t", entry);
+        snprintf(item, 60, " %s\t", entry);
         HousesType house = HouseTypeClass::From_Name(houseptr);
         if (house != HOUSE_NONE) {
-            strcat(item, HouseTypeClass::As_Reference(house).Suffix);
+            strncat(item, HouseTypeClass::As_Reference(house).Suffix, 60 - strlen(item) - 1);
         } else {
-            strcat(item, "!!!");
+            strncat(item, "!!!", 60 - strlen(item) - 1);
         }
-        strcat(item, "\t");
+        strncat(item, "\t", 60 - strlen(item) - 1);
 
         classptr = strtok(NULL, ",");
         for (i = 0; i < numclasses; i++) {

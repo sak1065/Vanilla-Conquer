@@ -638,8 +638,9 @@ void Read_Scenario_Descriptions(void)
     its number to the FileNum list.
     ------------------------------------------------------------------------*/
     for (i = 0; i < 100; i++) {
-        Set_Scenario_Name(Scen.ScenarioName, i, SCEN_PLAYER_MPLAYER, SCEN_DIR_EAST, SCEN_VAR_A);
-        sprintf(fname, "%s.INI", Scen.ScenarioName);
+        Set_Scenario_Name(
+            Scen.ScenarioName, sizeof(Scen.ScenarioName), i, SCEN_PLAYER_MPLAYER, SCEN_DIR_EAST, SCEN_VAR_A);
+        snprintf(fname, sizeof(fname), "%s.INI", Scen.ScenarioName);
         file.Set_Name(fname);
 
         if (file.Is_Available()) {
@@ -661,8 +662,13 @@ void Read_Scenario_Descriptions(void)
         /*.....................................................................
         Create filename and read the file.
         .....................................................................*/
-        Set_Scenario_Name(Scen.ScenarioName, MPlayerFilenum[i], SCEN_PLAYER_MPLAYER, SCEN_DIR_EAST, SCEN_VAR_A);
-        sprintf(fname, "%s.INI", Scen.ScenarioName);
+        Set_Scenario_Name(Scen.ScenarioName,
+                          sizeof(Scen.ScenarioName),
+                          MPlayerFilenum[i],
+                          SCEN_PLAYER_MPLAYER,
+                          SCEN_DIR_EAST,
+                          SCEN_VAR_A);
+        snprintf(fname, sizeof(fname), "%s.INI", Scen.ScenarioName);
         file.Set_Name(fname);
         ini.Load(file);
 
@@ -772,11 +778,15 @@ void Computer_Message(void)
             Only add the message if there is one to add.
             ..................................................................*/
             if (strlen(LastMessage)) {
-                sprintf(txt, "%s %s", Text_String(TXT_FROM_COMPUTER), LastMessage);
+                snprintf(txt, sizeof(txt), "%s %s", Text_String(TXT_FROM_COMPUTER), LastMessage);
                 Messages.Add_Message(txt, color, TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, 600, 0, 0);
             }
         } else {
-            sprintf(txt, "%s %s", Text_String(TXT_FROM_COMPUTER), Text_String(TXT_COMP_MSG1 + Random_Pick(0, 12)));
+            snprintf(txt,
+                     sizeof(txt),
+                     "%s %s",
+                     Text_String(TXT_FROM_COMPUTER),
+                     Text_String(TXT_COMP_MSG1 + Random_Pick(0, 12)));
             Messages.Add_Message(txt, color, TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, 600, 0, 0);
         }
 

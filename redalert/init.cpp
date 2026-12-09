@@ -2549,7 +2549,7 @@ static void Init_Mouse(void)
         char buffer[255];
         GamePalette.Set();
         GamePalette.Set();
-        sprintf(buffer, TEXT_NO_MOUSE);
+        snprintf(buffer, sizeof(buffer), TEXT_NO_MOUSE);
         VisiblePage.Clear();
         WWMessageBox().Process(buffer, TXT_OK);
         Prog_End("Init_Mouse", true);
@@ -2704,7 +2704,7 @@ static void Init_Bulk_Data(void)
 
         char buffer[128];
         char num[10];
-        sprintf(num, "%d", index);
+        snprintf(num, sizeof(num), "%d", index);
         if (ini.Get_String("Tutorial", num, "", buffer, sizeof(buffer))) {
             TutorialText[index] = strdup(buffer);
         }

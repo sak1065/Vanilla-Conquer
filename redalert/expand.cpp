@@ -320,7 +320,7 @@ void EListClass::Draw_Entry(int index, int x, int y, int width, int selected)
     } else {
         text = TXT_SOVIET;
     }
-    sprintf(buffer, "%s: %s", Text_String(text), Get_Object(index)->Name);
+    snprintf(buffer, sizeof(buffer), "%s: %s", Text_String(text), Get_Object(index)->Name);
 
     TextPrintType flags = TextFlags;
 

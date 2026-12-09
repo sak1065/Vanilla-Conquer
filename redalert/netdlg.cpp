@@ -487,9 +487,9 @@ void Destroy_Connection(int id, int error)
     //------------------------------------------------------------------------
     txt[0] = '\0';
     if (error == 1) {
-        sprintf(txt, Text_String(TXT_CONNECTION_LOST), housep->IniName);
+        snprintf(txt, sizeof(txt), Text_String(TXT_CONNECTION_LOST), housep->IniName);
     } else if (error == 0) {
-        sprintf(txt, Text_String(TXT_LEFT_GAME), housep->IniName);
+        snprintf(txt, sizeof(txt), Text_String(TXT_LEFT_GAME), housep->IniName);
     }
 
     if (strlen(txt)) {
@@ -526,7 +526,7 @@ void Destroy_Connection(int id, int error)
     //	If we're the last player left, tell the user.
     //------------------------------------------------------------------------
     if (Session.NumPlayers == 1) {
-        sprintf(txt, "%s", Text_String(TXT_JUST_YOU_AND_ME));
+        snprintf(txt, sizeof(txt), "%s", Text_String(TXT_JUST_YOU_AND_ME));
         Session.Messages.Add_Message(NULL, 0, txt, housep->RemapColor, TPF_TEXT, Rule.MessageDelay * TICKS_PER_MINUTE);
         Map.Flag_To_Redraw(false);
     }
@@ -1206,10 +1206,11 @@ static int Net_Join_Dialog(void)
                         sprintf(txt, Text_String(TXT_S_PLAYING_S), namebuf, Text_String(TXT_SOVIET));
                     }
 #else  // OLDWAY
-                    sprintf(txt,
-                            Text_String(TXT_S_PLAYING_S),
-                            namebuf,
-                            Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+                    snprintf(txt,
+                             sizeof(txt),
+                             Text_String(TXT_S_PLAYING_S),
+                             namebuf,
+                             Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
                     Fancy_Text_Print(txt,
                                      d_dialog_cx,
@@ -1340,15 +1341,15 @@ static int Net_Join_Dialog(void)
                     for (ii = 0; EngMisStr[ii] != NULL; ii++) {
                         if (!strcmp(Session.Options.ScenarioDescription, EngMisStr[ii])) {
 #if defined(GERMAN) || defined(FRENCH)
-                            sprintf(txt, "%s %s", p, EngMisStr[ii + 1]);
+                            snprintf(txt, sizeof(txt), "%s %s", p, EngMisStr[ii + 1]);
 #else
-                            sprintf(txt, "%s %s", p, Session.Options.ScenarioDescription);
+                            snprintf(txt, sizeof(txt), "%s %s", p, Session.Options.ScenarioDescription);
 #endif
                             break;
                         }
                     }
                     if (EngMisStr[ii] == NULL) {
-                        sprintf(txt, "%s %s", p, Session.Options.ScenarioDescription);
+                        snprintf(txt, sizeof(txt), "%s %s", p, Session.Options.ScenarioDescription);
                     }
                     descrip.Set_Text(txt);
 
@@ -1357,7 +1358,7 @@ static int Net_Join_Dialog(void)
                     //					Fancy_Text_Print("%s %s", d_dialog_cx, d_name_y, scheme, BLACK, TPF_TEXT | TPF_CENTER,
                     //p, Session.Options.ScenarioDescription);
                 } else {
-                    sprintf(txt, "%s %s", p, Text_String(TXT_NOT_FOUND));
+                    snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_NOT_FOUND));
                     descrip.Set_Text(txt);
                     //					Fancy_Text_Print("%s %s", d_dialog_cx, d_name_y, &ColorRemaps[PCOLOR_RED], TBLACK,
                     //TPF_TEXT | TPF_CENTER, p, Text_String(TXT_NOT_FOUND));
@@ -1370,7 +1371,7 @@ static int Net_Join_Dialog(void)
 
                 Fancy_Text_Print(TXT_COUNT, d_count_x - 2 * RESFACTOR, d_count_y, scheme, TBLACK, TPF_TEXT | TPF_RIGHT);
 
-                sprintf(txt, "%d", Session.Options.UnitCount);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.UnitCount);
                 staticcount.Set_Text(txt);
                 staticcount.Draw_Me();
                 //				Fancy_Text_Print(txt, d_count_x + d_count_w + 2 *RESFACTOR, d_count_y, scheme, BLACK,
@@ -1378,9 +1379,9 @@ static int Net_Join_Dialog(void)
 
                 Fancy_Text_Print(TXT_LEVEL, d_level_x - 2 * RESFACTOR, d_level_y, scheme, TBLACK, TPF_TEXT | TPF_RIGHT);
                 if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                    sprintf(txt, "%d", BuildLevel);
+                    snprintf(txt, sizeof(txt), "%d", BuildLevel);
                 } else {
-                    sprintf(txt, "**");
+                    snprintf(txt, sizeof(txt), "**");
                 }
                 staticlevel.Set_Text(txt);
                 staticlevel.Draw_Me();
@@ -1389,7 +1390,7 @@ static int Net_Join_Dialog(void)
 
                 Fancy_Text_Print(
                     TXT_CREDITS_COLON, d_credits_x - 2 * RESFACTOR, d_credits_y, scheme, TBLACK, TPF_TEXT | TPF_RIGHT);
-                sprintf(txt, "%d", Session.Options.Credits);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.Credits);
                 staticcredits.Set_Text(txt);
                 staticcredits.Draw_Me();
                 //				Fancy_Text_Print(txt, d_credits_x + d_credits_w + 2 *RESFACTOR, d_credits_y, scheme, BLACK,
@@ -1401,7 +1402,7 @@ static int Net_Join_Dialog(void)
                                  scheme,
                                  TBLACK,
                                  TPF_TEXT | TPF_RIGHT);
-                sprintf(txt, "%d", Session.Options.AIPlayers);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.AIPlayers);
                 staticaiplayers.Set_Text(txt);
                 staticaiplayers.Draw_Me();
                 //				Fancy_Text_Print(txt, d_aiplayers_x + d_aiplayers_w + 2 *RESFACTOR, d_aiplayers_y, scheme,
@@ -2026,7 +2027,11 @@ static int Net_Join_Dialog(void)
                     sprintf(item, "%s\t%s", namebuf, Text_String(TXT_SOVIET));
                 }
 #else  // OLDWAY
-                sprintf(item, "%s\t%s", namebuf, Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+                snprintf(item,
+                         MPLAYER_NAME_MAX + 64,
+                         "%s\t%s",
+                         namebuf,
+                         Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
                 playerlist.Add_Item(item,
                                     (Session.ColorIdx == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -2789,9 +2794,10 @@ static JoinEventType Get_Join_Responses(JoinStateType* joinstate,
                 if (Session.Games[i]->Game.IsOpen != Session.GPacket.GameInfo.IsOpen) {
                     item = (char*)gamelist->Get_Item(i);
                     if (Session.GPacket.GameInfo.IsOpen) {
-                        sprintf(item, Text_String(TXT_THATGUYS_GAME), Session.GPacket.Name);
+                        snprintf(item, MPLAYER_NAME_MAX + 64, Text_String(TXT_THATGUYS_GAME), Session.GPacket.Name);
                     } else {
-                        sprintf(item, Text_String(TXT_THATGUYS_GAME_BRACKET), Session.GPacket.Name);
+                        snprintf(
+                            item, MPLAYER_NAME_MAX + 64, Text_String(TXT_THATGUYS_GAME_BRACKET), Session.GPacket.Name);
                     }
                     Session.Games[i]->Game.IsOpen = Session.GPacket.GameInfo.IsOpen;
                     gamelist->Flag_To_Redraw();
@@ -2811,14 +2817,16 @@ static JoinEventType Get_Join_Responses(JoinStateType* joinstate,
                     //............................................................
                     if (*joinstate < JOIN_CONFIRMED) {
                         if (Session.Games[i]->Game.IsOpen) {
-                            sprintf(txt,
-                                    Text_String(TXT_S_FORMED_NEW_GAME),
-                                    Session.Games[Session.Games.Count() - 1]->Name);
+                            snprintf(txt,
+                                     sizeof(txt),
+                                     Text_String(TXT_S_FORMED_NEW_GAME),
+                                     Session.Games[Session.Games.Count() - 1]->Name);
                             Sound_Effect(VOC_GAME_FORMING);
                         } else {
-                            sprintf(txt,
-                                    Text_String(TXT_GAME_NOW_IN_PROGRESS),
-                                    Session.Games[Session.Games.Count() - 1]->Name);
+                            snprintf(txt,
+                                     sizeof(txt),
+                                     Text_String(TXT_GAME_NOW_IN_PROGRESS),
+                                     Session.Games[Session.Games.Count() - 1]->Name);
                             Sound_Effect(VOC_GAME_CLOSED);
                         }
                         Session.Messages.Add_Message(NULL, 0, txt, PCOLOR_BROWN, TPF_TEXT, 1200);
@@ -2850,9 +2858,9 @@ static JoinEventType Get_Join_Responses(JoinStateType* joinstate,
             //..................................................................
             item = new char[MPLAYER_NAME_MAX + 64];
             if (Session.GPacket.GameInfo.IsOpen) {
-                sprintf(item, Text_String(TXT_THATGUYS_GAME), Session.GPacket.Name);
+                snprintf(item, MPLAYER_NAME_MAX + 64, Text_String(TXT_THATGUYS_GAME), Session.GPacket.Name);
             } else {
-                sprintf(item, Text_String(TXT_THATGUYS_GAME_BRACKET), Session.GPacket.Name);
+                snprintf(item, MPLAYER_NAME_MAX + 64, Text_String(TXT_THATGUYS_GAME_BRACKET), Session.GPacket.Name);
             }
             gamelist->Add_Item(item);
 
@@ -2872,7 +2880,7 @@ static JoinEventType Get_Join_Responses(JoinStateType* joinstate,
             // now available.
             //..................................................................
             if (Session.GPacket.GameInfo.IsOpen && (*joinstate) < JOIN_CONFIRMED) {
-                sprintf(txt, Text_String(TXT_S_FORMED_NEW_GAME), Session.GPacket.Name);
+                snprintf(txt, sizeof(txt), Text_String(TXT_S_FORMED_NEW_GAME), Session.GPacket.Name);
                 Session.Messages.Add_Message(NULL, 0, txt, PCOLOR_BROWN, TPF_TEXT, 1200);
                 Sound_Effect(VOC_GAME_FORMING);
             }
@@ -2956,10 +2964,11 @@ static JoinEventType Get_Join_Responses(JoinStateType* joinstate,
                 sprintf(item, "%s\t%s", Session.GPacket.Name, Text_String(TXT_SOVIET));
             }
 #else  // OLDWAY
-            sprintf(item,
-                    "%s\t%s",
-                    Session.GPacket.Name,
-                    Text_String(HouseTypeClass::As_Reference(Session.GPacket.PlayerInfo.House).Full_Name()));
+            snprintf(item,
+                     MPLAYER_NAME_MAX + 64,
+                     "%s\t%s",
+                     Session.GPacket.Name,
+                     Text_String(HouseTypeClass::As_Reference(Session.GPacket.PlayerInfo.House).Full_Name()));
 #endif // OLDWAY
             playerlist->Add_Item(item,
                                  (who->Player.Color == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -3762,7 +3771,11 @@ static int Net_New_Dialog(void)
         sprintf(item, "%s\t%s", Session.Handle, Text_String(TXT_SOVIET));
     }
 #else  // OLDWAY
-    sprintf(item, "%s\t%s", Session.Handle, Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+    snprintf(item,
+             MPLAYER_NAME_MAX + 64,
+             "%s\t%s",
+             Session.Handle,
+             Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
     playerlist.Add_Item(item,
                         (Session.ColorIdx == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -3911,29 +3924,29 @@ static int Net_New_Dialog(void)
                 //				LogicPage->Fill_Rect(d_count_x + d_count_w + 2*RESFACTOR, d_count_y, d_count_x + d_count_w +
                 //35*RESFACTOR, d_aiplayers_y + d_aiplayers_h+RESFACTOR, BLACK);
 
-                sprintf(txt, "%d", Session.Options.UnitCount);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.UnitCount);
                 staticunit.Set_Text(txt);
                 staticunit.Draw_Me();
                 //				Fancy_Text_Print(txt, d_count_x + d_count_w + 2*RESFACTOR, d_count_y, scheme, BLACK,
                 //TPF_TEXT);
 
                 if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                    sprintf(txt, "%d", BuildLevel);
+                    snprintf(txt, sizeof(txt), "%d", BuildLevel);
                 } else {
-                    sprintf(txt, "**");
+                    snprintf(txt, sizeof(txt), "**");
                 }
                 staticlevel.Set_Text(txt);
                 staticlevel.Draw_Me();
                 //				Fancy_Text_Print(txt, d_level_x + d_level_w + 2*RESFACTOR, d_level_y, scheme, BLACK,
                 //TPF_TEXT);
 
-                sprintf(txt, "%d", Session.Options.Credits);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.Credits);
                 staticcredits.Set_Text(txt);
                 staticcredits.Draw_Me();
                 //				Fancy_Text_Print(txt, d_credits_x + d_credits_w + 2*RESFACTOR, d_credits_y, scheme, BLACK,
                 //TPF_TEXT);
 
-                sprintf(txt, "%d", Session.Options.AIPlayers);
+                snprintf(txt, sizeof(txt), "%d", Session.Options.AIPlayers);
                 staticaiplayers.Set_Text(txt);
                 staticaiplayers.Draw_Me();
                 //				Fancy_Text_Print(txt, d_aiplayers_x + d_aiplayers_w + 2*RESFACTOR, d_aiplayers_y, scheme,
@@ -4794,10 +4807,11 @@ static JoinEventType Get_NewGame_Responses(ColorListClass* playerlist, int* colo
                 sprintf(item, "%s\t%s", Session.GPacket.Name, Text_String(TXT_SOVIET));
             }
 #else  // OLDWAY
-            sprintf(item,
-                    "%s\t%s",
-                    Session.GPacket.Name,
-                    Text_String(HouseTypeClass::As_Reference(Session.GPacket.PlayerInfo.House).Full_Name()));
+            snprintf(item,
+                     MPLAYER_NAME_MAX + 64,
+                     "%s\t%s",
+                     Session.GPacket.Name,
+                     Text_String(HouseTypeClass::As_Reference(Session.GPacket.PlayerInfo.House).Full_Name()));
 #endif // OLDWAY
             playerlist->Add_Item(item,
                                  (who->Player.Color == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -5180,7 +5194,11 @@ void Start_WWChat(ColorListClass* playerlist)
         sprintf(item, "%s\t%s", Session.Handle, Text_String(TXT_SOVIET));
     }
 #else  // OLDWAY
-    sprintf(item, "%s\t%s", Session.Handle, Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+    snprintf(item,
+             MPLAYER_NAME_MAX + 64,
+             "%s\t%s",
+             Session.Handle,
+             Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
     playerlist->Add_Item(item,
                          (Session.ColorIdx == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -5209,9 +5227,9 @@ void Start_WWChat(ColorListClass* playerlist)
 #pragma GCC diagnostic ignored "-Wformat-overflow"
 #endif
             if (house != HOUSE_USSR && house != HOUSE_UKRAINE) {
-                sprintf(item, "%s\t%s", WWPersons[i].Name, Text_String(TXT_ALLIES));
+                snprintf(item, MPLAYER_NAME_MAX + 64, "%s\t%s", WWPersons[i].Name, Text_String(TXT_ALLIES));
             } else {
-                sprintf(item, "%s\t%s", WWPersons[i].Name, Text_String(TXT_SOVIET));
+                snprintf(item, MPLAYER_NAME_MAX + 64, "%s\t%s", WWPersons[i].Name, Text_String(TXT_SOVIET));
             }
 #if defined(__GNUC__) && (__GNUC__ >= 10)
 #pragma GCC diagnostic pop
@@ -5592,7 +5610,11 @@ static int Net_Fake_New_Dialog(void)
         sprintf(item, "%s\t%s", Session.Handle, Text_String(TXT_SOVIET));
     }
 #else  // OLDWAY
-    sprintf(item, "%s\t%s", Session.Handle, Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+    snprintf(item,
+             MPLAYER_NAME_MAX + 64,
+             "%s\t%s",
+             Session.Handle,
+             Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
     playerlist.Add_Item(item,
                         (Session.ColorIdx == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]
@@ -6777,7 +6799,11 @@ static int Net_Fake_Join_Dialog(void)
                     sprintf(item, "%s\t%s", namebuf, Text_String(TXT_SOVIET));
                 }
 #else  // OLDWAY
-                sprintf(item, "%s\t%s", namebuf, Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
+                snprintf(item,
+                         MPLAYER_NAME_MAX + 12,
+                         "%s\t%s",
+                         namebuf,
+                         Text_String(HouseTypeClass::As_Reference(Session.House).Full_Name()));
 #endif // OLDWAY
                 playerlist.Add_Item(item,
                                     (Session.ColorIdx == PCOLOR_DIALOG_BLUE) ? &ColorRemaps[PCOLOR_REALLY_BLUE]

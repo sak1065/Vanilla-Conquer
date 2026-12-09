@@ -3086,18 +3086,19 @@ void InfantryClass::Write_INI(CCINIClass& ini)
             char uname[12];
             char buf[128];
 
-            sprintf(uname, "%03d", index);
-            sprintf(buf,
-                    "%s,%s,%d,%u,%d,%s,%d,%s",
-                    infantry->House->Class->IniName,
-                    infantry->Class->IniName,
-                    infantry->Health_Ratio(),
-                    Coord_Cell(infantry->Coord),
-                    CellClass::Spot_Index(infantry->Coord),
-                    MissionClass::Mission_Name((infantry->Mission == MISSION_NONE) ? infantry->MissionQueue
-                                                                                   : infantry->Mission),
-                    infantry->PrimaryFacing.Current(),
-                    infantry->Trigger ? infantry->Trigger->Get_Name() : "None");
+            snprintf(uname, sizeof(uname), "%03d", index);
+            snprintf(buf,
+                     sizeof(buf),
+                     "%s,%s,%d,%u,%d,%s,%d,%s",
+                     infantry->House->Class->IniName,
+                     infantry->Class->IniName,
+                     infantry->Health_Ratio(),
+                     Coord_Cell(infantry->Coord),
+                     CellClass::Spot_Index(infantry->Coord),
+                     MissionClass::Mission_Name((infantry->Mission == MISSION_NONE) ? infantry->MissionQueue
+                                                                                    : infantry->Mission),
+                     infantry->PrimaryFacing.Current(),
+                     infantry->Trigger ? infantry->Trigger->Get_Name() : "None");
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

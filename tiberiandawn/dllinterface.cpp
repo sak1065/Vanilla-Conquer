@@ -1138,6 +1138,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Read_INI(int scenario_index,
         strcpy(Scen.ScenarioName, override_map_name);
     } else {
         Set_Scenario_Name(Scen.ScenarioName,
+                          sizeof(Scen.ScenarioName),
                           Scen.Scenario,
                           ScenPlayer,
                           (ScenarioDirType)scenario_direction,
@@ -1158,7 +1159,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Read_INI(int scenario_index,
 
     char fname[_MAX_PATH];
 
-    sprintf(fname, "%s.INI", Scen.ScenarioName);
+    snprintf(fname, sizeof(fname), "%s.INI", Scen.ScenarioName);
     CCFileClass file(fname);
     if (!file.Is_Available()) {
         GlyphX_Debug_Print("Failed to find scenario file");
@@ -1277,6 +1278,7 @@ extern "C" __declspec(dllexport) bool __cdecl CNC_Start_Instance_Variation(int s
         strcpy(Scen.ScenarioName, override_map_name);
     } else {
         Set_Scenario_Name(Scen.ScenarioName,
+                          sizeof(Scen.ScenarioName),
                           Scen.Scenario,
                           ScenPlayer,
                           (ScenarioDirType)scenario_direction,
@@ -1447,7 +1449,7 @@ bool Debug_Write_Shape_Type(const ObjectTypeClass* type, int shapenum)
 
     if (type->ImageData != NULL) {
 
-        sprintf(buffer, "%s_%d", type->IniName, shapenum);
+        snprintf(buffer, sizeof(buffer), "%s_%d", type->IniName, shapenum);
         _makepath(fullname, NULL, NULL, buffer, ".PCX");
 
         return Debug_Write_Shape(fullname, type->ImageData, shapenum);

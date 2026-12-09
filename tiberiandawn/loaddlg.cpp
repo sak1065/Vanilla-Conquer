@@ -452,7 +452,7 @@ int LoadOptionsClass::Process(void)
             game_idx = listbtn.Current_Index();
             game_num = Files[game_idx]->Num;
             if (WWMessageBox().Process(TXT_DELETE_FILE_QUERY, TXT_YES, TXT_NO) == 0) {
-                sprintf(fname, "savegame.%03d", game_num);
+                snprintf(fname, sizeof(fname), "savegame.%03d", game_num);
                 Delete_File(fname);
                 Clear_List(&listbtn);
                 Fill_List(&listbtn);
@@ -481,23 +481,32 @@ int LoadOptionsClass::Process(void)
                 ** it is, set the edit buffer to empty.
                 */
                 if (game_idx != 0) {
-                    strcpy(game_descr, listbtn.Get_Item(game_idx));
+                    char const* item = listbtn.Get_Item(game_idx);
+                    bool prefix = false;
 
                     /*
-                    ** Strip any leading parenthesis off of the description.
+                    ** Skip any leading parenthesis of the description.
                     */
-                    if (game_descr[0] == '(') {
-                        char* ptr = strchr(game_descr, ')');
+                    if (item[0] == '(') {
+                        char const* ptr = strchr(item, ')');
                         if (ptr != NULL) {
-                            char* dst = game_descr;
-                            const char* src = ptr + 1; // Skip ')'
-
-                            // Don't use strcpy, as the memory regions overlap.
-                            while ((*dst++ = *src++) != '\0')
-                                ; // Copy string
-                            strtrim(game_descr);
+                            item = ptr + 1; // Skip ')'
+                            while (*item == ' ') {
+                                item++;
+                            }
+                            prefix = true;
                         }
                     }
+
+                    /*
+                    ** The list text can be longer than this buffer, so the copy has a size limit.
+                    ** Then the text is cut to the 39 characters that the edit box takes.
+                    */
+                    snprintf(game_descr, sizeof(game_descr), "%s", item);
+                    if (prefix) {
+                        strtrim(game_descr);
+                    }
+                    game_descr[39] = '\0';
                 } else {
                     game_descr[0] = 0;
                 }
@@ -602,7 +611,7 @@ void LoadOptionsClass::Fill_List(ListClass* list)
     */
     if (Style == SAVE) {
         fdata = new FileEntryClass;
-        strcpy(fdata->Descr, Text_String(TXT_EMPTY_SLOT));
+        snprintf(fdata->Descr, sizeof(fdata->Descr), "%s", Text_String(TXT_EMPTY_SLOT));
         fdata->DateTime = 0xffffffff; // will always be first
         Files.Add(fdata);
     }
@@ -629,12 +638,12 @@ void LoadOptionsClass::Fill_List(ListClass* list)
 
             fdata->Descr[0] = '\0';
             if (!ok) {
-                strcpy(fdata->Descr, Text_String(TXT_OLD_GAME));
+                snprintf(fdata->Descr, sizeof(fdata->Descr), "%s", Text_String(TXT_OLD_GAME));
             } else {
                 if (house == HOUSE_BAD) {
-                    sprintf(fdata->Descr, "(%s) ", Text_String(TXT_N_O_D));
+                    snprintf(fdata->Descr, sizeof(fdata->Descr), "(%s) ", Text_String(TXT_N_O_D));
                 } else {
-                    sprintf(fdata->Descr, "(%s) ", Text_String(TXT_G_D_I));
+                    snprintf(fdata->Descr, sizeof(fdata->Descr), "(%s) ", Text_String(TXT_G_D_I));
                 }
             }
             strncat(fdata->Descr, descr, (sizeof(fdata->Descr) - strlen(fdata->Descr)) - 1);

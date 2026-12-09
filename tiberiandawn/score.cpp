@@ -619,9 +619,9 @@ void ScoreClass::Presentation(void)
     ** Choose an appropriate palette file for the interpolation
     */
     if (house == HOUSE_GOOD) {
-        sprintf(inter_pal, "SCORPAL1.PAL");
+        snprintf(inter_pal, sizeof(inter_pal), "SCORPAL1.PAL");
     } else {
-        sprintf(inter_pal, "SNODPAL1.PAL");
+        snprintf(inter_pal, sizeof(inter_pal), "SNODPAL1.PAL");
     }
 
     if (Special.IsJurassic && AreThingiesEnabled)
@@ -950,10 +950,10 @@ void ScoreClass::Presentation(void)
         Alloc_Object(new ScorePrintClass(hallfame[i].name, HALLFAME_X, HALLFAME_Y + (i * 8), _bluepal));
         if (hallfame[i].score) {
             char* str = (char*)(SysMemPage.Get_Buffer()) + i * 32;
-            sprintf(str, "%d", hallfame[i].score);
+            snprintf(str, 16, "%d", hallfame[i].score);
             Alloc_Object(new ScorePrintClass(str, HALLFAME_X + (6 * 15), HALLFAME_Y + (i * 8), _bluepal, BLACK));
             if (hallfame[i].level < 20) {
-                sprintf(str + 16, "%d", hallfame[i].level);
+                snprintf(str + 16, 16, "%d", hallfame[i].level);
             } else {
                 strcpy(str + 16, "**");
             }
@@ -1535,9 +1535,9 @@ void ScoreClass::Print_Minutes(int minutes)
     if (minutes >= 60) {
         if ((minutes / 60) > 9)
             minutes = (9 * 60 + 59);
-        sprintf(str, Text_String(TXT_SCORE_TIMEFORMAT1), (minutes / 60), (minutes % 60));
+        snprintf(str, sizeof(str), Text_String(TXT_SCORE_TIMEFORMAT1), (minutes / 60), (minutes % 60));
     } else {
-        sprintf(str, Text_String(TXT_SCORE_TIMEFORMAT2), minutes);
+        snprintf(str, sizeof(str), Text_String(TXT_SCORE_TIMEFORMAT2), minutes);
     }
     TextPrintBuffer->Print(str, 275 * factor, 9 * factor, TBLACK, TBLACK);
 }
@@ -1568,7 +1568,7 @@ void ScoreClass::Count_Up_Print(const char* str, int percent, int max, int xpos,
     int width;
     int factor = 1 + Get_Resolution_Factor();
 
-    sprintf(destbuf, str, percent <= max ? percent : max);
+    snprintf(destbuf, sizeof(destbuf), str, percent <= max ? percent : max);
     width = strlen(destbuf) * 7;
 
     //	HidPage.Blit(HidPage, xpos, ypos, 0, 0, width, 8);
@@ -1973,7 +1973,7 @@ char* Int_Print(int a)
 {
     static char str[10];
 
-    sprintf(str, "%d", a);
+    snprintf(str, sizeof(str), "%d", a);
     return str;
 }
 

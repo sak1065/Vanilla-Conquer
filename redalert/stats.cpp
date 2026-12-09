@@ -375,7 +375,7 @@ void Send_Statistics_Packet(void)
                 NetNodeType node;
                 char szIPAddress[30];
                 Session.Players[0]->Address.Get_Address(net, node);
-                sprintf(szIPAddress, "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);
+                snprintf(szIPAddress, sizeof(szIPAddress), "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);
                 if (strcmp(szIPAddress, "255.255.255.255") == 0) {
 
                     //	Ok. It's not set. Let's try to get it ourselves...
@@ -416,7 +416,7 @@ void Send_Statistics_Packet(void)
                 }
                 stats.Add_Field(FIELD_PLAYER1_IP, (char*)szIPAddress);
                 Session.Players[1]->Address.Get_Address(net, node);
-                sprintf(szIPAddress, "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);
+                snprintf(szIPAddress, sizeof(szIPAddress), "%i.%i.%i.%i", node[0], node[1], node[2], node[3]);
                 stats.Add_Field(FIELD_PLAYER2_IP, (char*)szIPAddress);
 #endif
 #ifdef FIXIT_VERSION_3 //	Stalemate games.

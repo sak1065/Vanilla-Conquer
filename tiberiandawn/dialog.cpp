@@ -620,7 +620,7 @@ void Fancy_Text_Print(int text, unsigned x, unsigned y, unsigned fore, unsigned 
         **	how to handle EMS pointers.
         */
         char const* tptr = Text_String(text);
-        vsprintf(buffer, tptr, arg);
+        vsnprintf(buffer, sizeof(buffer), tptr, arg);
         va_end(arg);
 
         Simple_Text_Print(buffer, x, y, fore, back, flag);
@@ -676,7 +676,7 @@ void Fancy_Text_Print(char const* text, unsigned x, unsigned y, unsigned fore, u
         **	call with locking code.
         */
         va_start(arg, flag);
-        vsprintf(buffer, text, arg);
+        vsnprintf(buffer, sizeof(buffer), text, arg);
         va_end(arg);
 
         Simple_Text_Print(buffer, x, y, fore, back, flag);

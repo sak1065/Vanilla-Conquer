@@ -126,7 +126,7 @@ public:
     static void Read_INI(CCINIClass& ini);
     static void Write_INI(CCINIClass& ini);
     void Fill_In(char* name, char* entry);
-    void Build_INI_Entry(char* buf) const;
+    void Build_INI_Entry(char* buf, size_t size) const;
 
     static const char* INI_Name(void)
     {

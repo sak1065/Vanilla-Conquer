@@ -235,13 +235,14 @@ typedef enum : unsigned short
 #include <string.h>
 #include <ctype.h>
 
-inline static void _makepath(char* path, const char* drive, const char* dir, const char* fname, const char* ext)
+template <size_t N>
+inline static void _makepath(char (&path)[N], const char* drive, const char* dir, const char* fname, const char* ext)
 {
-    if (!path || !fname || !ext) {
+    if (!fname || !ext) {
         return;
     }
 
-    sprintf(path, "%s%s%s", fname, (ext[0] == '.' ? "" : "."), ext);
+    snprintf(path, N, "%s%s%s", fname, (ext[0] == '.' ? "" : "."), ext);
 }
 
 inline static void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext)

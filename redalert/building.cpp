@@ -5539,17 +5539,18 @@ void BuildingClass::Write_INI(CCINIClass& ini)
             char uname[12];
             char buf[127];
 
-            sprintf(uname, "%d", index);
-            sprintf(buf,
-                    "%s,%s,%d,%u,%d,%s,%d,%d",
-                    building->House->Class->IniName,
-                    building->Class->IniName,
-                    building->Health_Ratio() * 256,
-                    Coord_Cell(building->Coord),
-                    building->PrimaryFacing.Current(),
-                    building->Trigger.Is_Valid() ? building->Trigger->Class->IniName : "None",
-                    building->IsAllowedToSell,
-                    building->IsToRebuild);
+            snprintf(uname, sizeof(uname), "%d", index);
+            snprintf(buf,
+                     sizeof(buf),
+                     "%s,%s,%d,%u,%d,%s,%d,%d",
+                     building->House->Class->IniName,
+                     building->Class->IniName,
+                     building->Health_Ratio() * 256,
+                     Coord_Cell(building->Coord),
+                     building->PrimaryFacing.Current(),
+                     building->Trigger.Is_Valid() ? building->Trigger->Class->IniName : "None",
+                     building->IsAllowedToSell,
+                     building->IsToRebuild);
             ini.Put_String(INI_Name(), uname, buf);
         }
     }

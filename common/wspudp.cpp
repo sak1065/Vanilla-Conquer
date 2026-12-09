@@ -234,12 +234,13 @@ bool UDPInterfaceClass::Open_Socket(SOCKET)
         // address = ntoh32 (address);
 
         char temp[128];
-        sprintf(temp,
-                "RA95: Found local address: %d.%d.%d.%d\n",
-                address & 0xff,
-                (address & 0xff00) >> 8,
-                (address & 0xff0000) >> 16,
-                (address & 0xff000000) >> 24);
+        snprintf(temp,
+                 sizeof(temp),
+                 "RA95: Found local address: %d.%d.%d.%d\n",
+                 address & 0xff,
+                 (address & 0xff00) >> 8,
+                 (address & 0xff0000) >> 16,
+                 (address & 0xff000000) >> 24);
         fprintf(stderr, temp);
 
         unsigned char* a = new unsigned char[4];

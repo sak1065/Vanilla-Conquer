@@ -546,7 +546,7 @@ void MonoClass::Printf(char const* text, ...)
         return;
 
     va_start(va, text);
-    vsprintf(buffer, text, va);
+    vsnprintf(buffer, sizeof(buffer), text, va);
     buffer[sizeof(buffer) - 1] = '\0';
 
     Print(buffer);
@@ -586,7 +586,7 @@ void MonoClass::Printf(int text, ...)
         return;
 
     va_start(va, text);
-    vsprintf(buffer, Text_String(text), va);
+    vsnprintf(buffer, sizeof(buffer), Text_String(text), va);
     buffer[sizeof(buffer) - 1] = '\0';
 
     Print(buffer);
@@ -895,7 +895,7 @@ int Mono_Printf(char const* string, ...)
         }
 
         va_start(va, string);
-        vsprintf(buffer, string, va);
+        vsnprintf(buffer, sizeof(buffer), string, va);
 
         mono->Print(buffer);
 
@@ -1100,7 +1100,7 @@ int Mono_Printf(int string, ...)
         }
 
         va_start(va, string);
-        vsprintf(buffer, Text_String(string), va);
+        vsnprintf(buffer, sizeof(buffer), Text_String(string), va);
 
         mono->Print(buffer);
 

@@ -583,7 +583,7 @@ void Process_DD_Result(HRESULT result, int display_ok_msg)
         break;
     default:
         char string[256];
-        sprintf(string, "Unrecognised Direct Draw result code: %d", result & 0xffff);
+        snprintf(string, sizeof(string), "Unrecognised Direct Draw result code: %d", result & 0xffff);
         MessageBoxA(MainWindow, string, "Note", MB_ICONEXCLAMATION | MB_OK);
         break;
     }
@@ -765,7 +765,10 @@ unsigned int Get_Free_Video_Memory(void)
         // MessageBoxA(MainWindow, "In Get_Free_Video_Memory. About to call GetCaps","Note", MB_ICONEXCLAMATION|MB_OK);
         if (DD_OK == DirectDrawObject->GetCaps(&video_capabilities, NULL)) {
             char string[256];
-            sprintf(string, "In Get_Free_Video_Memory. About to return %d bytes", video_capabilities.dwVidMemFree);
+            snprintf(string,
+                     sizeof(string),
+                     "In Get_Free_Video_Memory. About to return %d bytes",
+                     video_capabilities.dwVidMemFree);
             // MessageBoxA(MainWindow, string,"Note", MB_ICONEXCLAMATION|MB_OK);
             return (video_capabilities.dwVidMemFree);
         }

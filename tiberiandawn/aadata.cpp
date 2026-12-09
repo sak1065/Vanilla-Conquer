@@ -413,9 +413,9 @@ void AircraftTypeClass::One_Time(void)
         */
         char buffer[_MAX_FNAME];
         if (Get_Resolution_Factor()) {
-            sprintf(buffer, "%sICNH", uclass.IniName);
+            snprintf(buffer, sizeof(buffer), "%sICNH", uclass.IniName);
         } else {
-            sprintf(buffer, "%sICON", uclass.IniName);
+            snprintf(buffer, sizeof(buffer), "%sICON", uclass.IniName);
         }
         _makepath(fullname, NULL, NULL, buffer, ".SHP");
         ((void const*&)uclass.CameoData) = MFCD::Retrieve(fullname);
@@ -720,7 +720,7 @@ void AircraftTypeClass::Init(TheaterType theater)
 
                 ((void const*&)uclass.CameoData) = NULL;
 
-                sprintf(buffer, "%.4sICNH", uclass.IniName);
+                snprintf(buffer, sizeof(buffer), "%.4sICNH", uclass.IniName);
                 _makepath(fullname, NULL, NULL, buffer, Theaters[theater].Suffix);
                 cameo_ptr = MFCD::Retrieve(fullname);
                 if (cameo_ptr) {

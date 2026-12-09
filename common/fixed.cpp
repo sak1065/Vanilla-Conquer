@@ -184,9 +184,9 @@ int fixed::To_ASCII(char* buffer, int maxlen) const
     **	fractional component.
     */
     if (frac == 0) {
-        sprintf(tbuffer, "%u", whole);
+        snprintf(tbuffer, sizeof(tbuffer), "%u", whole);
     } else {
-        sprintf(tbuffer, "%u.%02u", whole, frac);
+        snprintf(tbuffer, sizeof(tbuffer), "%u.%02u", whole, frac);
 
         char* ptr = &tbuffer[strlen(tbuffer) - 1];
         while (*ptr == '0') {

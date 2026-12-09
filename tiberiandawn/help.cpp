@@ -272,7 +272,7 @@ void HelpClass::Draw_It(bool forced)
 
             if (Cost) {
                 char buffer[15];
-                sprintf(buffer, "$%d", Cost);
+                snprintf(buffer, sizeof(buffer), "$%d", Cost);
                 int width = String_Pixel_Width(buffer);
 
                 //			Fancy_Text_Print(buffer, DrawX, DrawY+FontHeight, Color, BLACK, TPF_6POINT|TPF_NOSHADOW);

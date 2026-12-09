@@ -1514,9 +1514,9 @@ void UnitTypeClass::One_Time(void)
             **	Fetch the supporting data files for the unit.
             */
             if (Get_Resolution_Factor()) {
-                sprintf(buffer, "%sICNH", uclass.IniName);
+                snprintf(buffer, sizeof(buffer), "%sICNH", uclass.IniName);
             } else {
-                sprintf(buffer, "%sICON", uclass.IniName);
+                snprintf(buffer, sizeof(buffer), "%sICON", uclass.IniName);
             }
             _makepath(fullname, NULL, NULL, buffer, ".SHP");
             ((void const*&)uclass.CameoData) = MFCD::Retrieve(fullname);
@@ -1588,7 +1588,7 @@ void UnitTypeClass::Init(TheaterType theater)
                 ((void const*&)uclass.CameoData) = NULL;
 
                 if (uclass.IsBuildable) {
-                    sprintf(buffer, "%sICNH", uclass.IniName);
+                    snprintf(buffer, sizeof(buffer), "%sICNH", uclass.IniName);
                     _makepath(fullname, NULL, NULL, buffer, Theaters[theater].Suffix);
                     cameo_ptr = MFCD::Retrieve(fullname);
                     if (cameo_ptr) {

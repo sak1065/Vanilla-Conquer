@@ -3825,9 +3825,9 @@ void BuildingTypeClass::One_Time(void)
         */
         if (building.IsBuildable) {
             if (Get_Resolution_Factor()) {
-                sprintf(buffer, "%sICNH", building.IniName);
+                snprintf(buffer, sizeof(buffer), "%sICNH", building.IniName);
             } else {
-                sprintf(buffer, "%sICON", building.IniName);
+                snprintf(buffer, sizeof(buffer), "%sICON", building.IniName);
             }
             _makepath(fullname, NULL, NULL, buffer, ".SHP");
             ((void const*&)building.CameoData) = MFCD::Retrieve(fullname);
@@ -3836,7 +3836,7 @@ void BuildingTypeClass::One_Time(void)
         /*
         **	Fetch the construction animation for this building.
         */
-        sprintf(buffer, "%sMAKE", building.IniName);
+        snprintf(buffer, sizeof(buffer), "%sMAKE", building.IniName);
         _makepath(fullname, NULL, NULL, buffer, ".SHP");
         void const* dataptr = MFCD::Retrieve(fullname);
         ((void const*&)building.BuildupData) = dataptr;
@@ -4194,7 +4194,7 @@ void BuildingTypeClass::Init(TheaterType theater)
 
                 ((void const*&)classptr->CameoData) = NULL;
 
-                sprintf(buffer, "%.4sICNH", classptr->IniName);
+                snprintf(buffer, sizeof(buffer), "%.4sICNH", classptr->IniName);
                 _makepath(fullname, NULL, NULL, buffer, Theaters[theater].Suffix);
                 cameo_ptr = MFCD::Retrieve(fullname);
                 if (cameo_ptr) {

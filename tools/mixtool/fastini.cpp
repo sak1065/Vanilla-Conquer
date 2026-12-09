@@ -419,11 +419,11 @@ bool FastINIClass::Put_Int(const char* section, const char* entry, int value, in
     char buffer[512];
 
     if (format == INIINTEGER_AS_HEX) {
-        sprintf(buffer, "%Xh", value);
+        snprintf(buffer, sizeof(buffer), "%Xh", value);
     } else if (format == INIINTEGER_AS_MOTOROLA_HEX) {
-        sprintf(buffer, "$%X", value);
+        snprintf(buffer, sizeof(buffer), "$%X", value);
     } else {
-        sprintf(buffer, "%d", value);
+        snprintf(buffer, sizeof(buffer), "%d", value);
     }
 
     return Put_String(section, entry, buffer);
@@ -457,7 +457,7 @@ bool FastINIClass::Put_Hex(const char* section, const char* entry, int value)
 {
     char buffer[32];
 
-    sprintf(buffer, "%X", (unsigned)value);
+    snprintf(buffer, sizeof(buffer), "%X", (unsigned)value);
 
     return Put_String(section, entry, buffer);
 }

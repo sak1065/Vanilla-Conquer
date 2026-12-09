@@ -108,7 +108,7 @@ bool Save_Game(int id, char* descr)
     /*
     **	Generate the filename to save
     */
-    sprintf(name, "SAVEGAME.%03d", id);
+    snprintf(name, sizeof(name), "SAVEGAME.%03d", id);
 
     return Save_Game(name, descr);
 }
@@ -161,8 +161,13 @@ bool Save_Game(const char* file_name, const char* descr)
     **	which may or may not be a HousesType number; so, saving 'house'
     **	here ensures we can always pull out the house for this file.)
     */
-    sprintf(descr_buf, "%s\r\n", descr);   // put CR-LF after text
-    descr_buf[strlen(descr_buf) + 1] = 26; // put CTRL-Z after NULL
+    /*
+    **	The text is cut to 40 characters, so that the CR/LF, the NULL and the CTRL-Z
+    **	always fit.
+    */
+    memset(descr_buf, '\0', sizeof(descr_buf));
+    snprintf(descr_buf, sizeof(descr_buf), "%.40s\r\n", descr); // put CR-LF after text
+    descr_buf[strlen(descr_buf) + 1] = 26;                      // put CTRL-Z after NULL
 
     if (file.Write(descr_buf, DESCRIP_MAX) != DESCRIP_MAX) {
         file.Close();
@@ -313,7 +318,7 @@ bool Load_Game(int id)
     /*
     **	Generate the filename to load
     */
-    sprintf(name, "SAVEGAME.%03d", id);
+    snprintf(name, sizeof(name), "SAVEGAME.%03d", id);
 
     return Load_Game(name);
 }
@@ -942,7 +947,7 @@ void Decode_All_Pointers(void)
     if (PlayerPtr->ActLike == HOUSE_JP) {
         ScenPlayer = SCEN_PLAYER_JP;
     }
-    Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, ScenPlayer, ScenDir, ScenVar);
+    Set_Scenario_Name(Scen.ScenarioName, sizeof(Scen.ScenarioName), Scen.Scenario, ScenPlayer, ScenDir, ScenVar);
 
     /*
     **	Currently-selected objects.
@@ -997,9 +1002,16 @@ bool Get_Savefile_Info(int id, char* buf, unsigned* scenp, HousesType* housep)
     char descr_buf[DESCRIP_MAX];
 
     /*
+    **	If the file cannot be read, the caller still gets an empty description.
+    */
+    buf[0] = '\0';
+    *scenp = 0;
+    *housep = HOUSE_NONE;
+
+    /*
     **	Generate the filename to load
     */
-    sprintf(name, "SAVEGAME.%03d", id);
+    snprintf(name, sizeof(name), "SAVEGAME.%03d", id);
 
     /*
     **	If the file opens OK, read the file
@@ -1014,7 +1026,14 @@ bool Get_Savefile_Info(int id, char* buf, unsigned* scenp, HousesType* housep)
             return (false);
         }
 
-        descr_buf[strlen(descr_buf) - 2] = '\0'; // trim off CR/LF
+        /*
+        **	Trim off the CR/LF. In a damaged file the text can be shorter or have no end.
+        */
+        descr_buf[DESCRIP_MAX - 1] = '\0';
+        size_t descr_len = strlen(descr_buf);
+        if (descr_len >= 2) {
+            descr_buf[descr_len - 2] = '\0';
+        }
         strcpy(buf, descr_buf);
 
         if (file.Read(scenp, sizeof(unsigned)) != sizeof(unsigned)) {

@@ -138,6 +138,15 @@ void strtrim(char* str)
         ++frontp;
     }
 
+    /*
+     * A string of only whitespace becomes empty. (The code below would write
+     * one byte past its terminating null.)
+     */
+    if (*frontp == '\0') {
+        *str = '\0';
+        return;
+    }
+
     if (endp != frontp) {
         while (isspace((unsigned char)*(--endp)) && endp != frontp) {
         }

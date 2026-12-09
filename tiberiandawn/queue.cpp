@@ -1115,7 +1115,10 @@ static void Generate_Timing_Event(ConnManClass* net, int my_sent)
                 ev.Data.FrameInfo.Delay = MAX(
                     ((((resp_time / 8) + (FrameSendRate - 1)) / FrameSendRate) * FrameSendRate), (FrameSendRate * 2));
                 char flip[128];
-                sprintf(flip, "C&C95 - Generating timing packet - MaxAhead = %d frames\n", ev.Data.FrameInfo.Delay);
+                snprintf(flip,
+                         sizeof(flip),
+                         "C&C95 - Generating timing packet - MaxAhead = %d frames\n",
+                         ev.Data.FrameInfo.Delay);
                 CCDebugString(flip);
 
             }
@@ -1295,7 +1298,8 @@ static void Generate_Process_Time_Event(ConnManClass* net)
     ev.Type = EventClass::PROCESS_TIME;
     ev.Data.ProcessTime.AverageTicks = avgticks;
     char flip[128];
-    sprintf(flip, "C&C95 - Sending PROCESS_TIME packet of %04x ticks\n", ev.Data.ProcessTime.AverageTicks);
+    snprintf(
+        flip, sizeof(flip), "C&C95 - Sending PROCESS_TIME packet of %04x ticks\n", ev.Data.ProcessTime.AverageTicks);
     CCDebugString(flip);
 
     OutList.Add(ev);
@@ -2686,7 +2690,7 @@ static int Extract_Compressed_Events(void* buf, int bufsize)
             }
 
             char flip[128];
-            sprintf(flip, "C&C95 - Adding event type %d to queue\n", eventdata.Type);
+            snprintf(flip, sizeof(flip), "C&C95 - Adding event type %d to queue\n", eventdata.Type);
             CCDebugString(flip);
 
             // if (lasteventtype == 11){
@@ -3345,7 +3349,7 @@ void Print_CRCs(EventClass* ev)
     Mono_Set_Cursor(0, 0);
 
     char filename[80];
-    sprintf(filename, "CRC%02d.TXT", Frame & 0x1f);
+    snprintf(filename, sizeof(filename), "CRC%02d.TXT", Frame & 0x1f);
 
     CDFileClass fc;
     fc.Open(filename, WRITE);

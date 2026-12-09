@@ -94,6 +94,7 @@ set(COMMON_SRC
     winhide.cpp
     winstub.cpp
     wsa.cpp
+    xbr.cpp
     xordelta.cpp
     xpipe.cpp
     xstraw.cpp
@@ -143,6 +144,8 @@ endif()
 if(DDRAW)
     list(APPEND COMMONV_SRC video_ddraw.cpp wwkeyboard_win32.cpp)
     list(APPEND VANILLA_LIBS ddraw)
+elseif(SDL3)
+    list(APPEND COMMONV_SRC video_sdl3.cpp wwkeyboard_sdl3.cpp)
 elseif(SDL2)
     list(APPEND COMMONV_SRC video_sdl2.cpp wwkeyboard_sdl2.cpp)
 elseif(SDL1)
@@ -171,7 +174,7 @@ target_link_libraries(common PUBLIC ${COMMON_LIBS})
 target_include_directories(common PUBLIC .)
 target_compile_definitions(common PRIVATE FIXIT_FAST_LOAD $<$<CONFIG:Debug>:_DEBUG>)
 target_compile_options(common PUBLIC ${VC_CXX_FLAGS})
-target_compile_features(common PUBLIC cxx_std_11)
+target_compile_features(common PUBLIC cxx_std_17)
 # Make build check state of git to check for uncommitted changes.
 add_dependencies(common check_git)
 
@@ -202,6 +205,9 @@ if(BUILD_VANILLATD OR BUILD_VANILLARA OR BUILD_TESTS)
     endif()
     if(SDL2)
         target_compile_definitions(commonv PUBLIC SDL_BUILD SDL2_BUILD NEW_VIDEO_BUILD)
+    endif()
+    if(SDL3)
+        target_compile_definitions(commonv PUBLIC SDL_BUILD SDL3_BUILD NEW_VIDEO_BUILD)
     endif()
     if(SDL1)
         target_compile_definitions(commonv PUBLIC SDL_BUILD SDL1_BUILD NEW_VIDEO_BUILD)

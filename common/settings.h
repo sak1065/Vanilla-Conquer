@@ -40,7 +40,7 @@ public:
         bool HardwareCursor;
         bool DOSMode;
         int ButtonStyle;
-        std::string Scaler;
+        std::string Scaler; // sharp, xbr (smooths the edges of shapes) or an SDL scale quality.
         std::string Driver;
         std::string PixelFormat;
     } Video;

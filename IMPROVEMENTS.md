@@ -3,7 +3,7 @@
 [Türkçe](IMPROVEMENTS.tr.md)
 
 Notes on the changes in this branch. They apply to VanillaRA (`vanillara`); the display
-changes are for the SDL2 build. Settings go in `redalert.ini` in the user data directory
+changes are for the SDL2 and SDL3 builds. Settings go in `redalert.ini` in the user data directory
 (on macOS: `~/Library/Application Support/Vanilla-Conquer/vanillara/`). Every new setting
 defaults to the original behaviour, except the scaler, which defaults to `sharp`.
 
@@ -37,11 +37,11 @@ AlwaysShowPips=no      ; cargo, ore load and other pips without selecting the ob
 Health bars of other players' objects are drawn only in cells you can see, so they don't
 reveal what the shroud hides.
 
-## Display (SDL2)
+## Display (SDL2 and SDL3)
 
 ```ini
 [Video]
-Scaler=sharp           ; sharp, or an SDL scale quality: nearest, linear, best
+Scaler=sharp           ; sharp, xbr, or an SDL scale quality: nearest, linear, best
 IntegerScaling=no      ; whole-number scaling only, with borders around the game
 GameScale=0            ; 1 to 8: wide view sized from the display (0 = off)
 GameWidth=0            ; wide view with a fixed size, in game pixels (0 = off)
@@ -51,6 +51,12 @@ GameHeight=0
 - **High-DPI:** on Retina displays the game is drawn at the full display resolution.
 - **Sharp scaler:** the image is enlarged by a whole number with nearest-neighbour scaling,
   then smoothly to the window size. Pixels stay crisp without uneven sizes.
+- **xBR scaler (`Scaler=xbr`):** smooths the edges of units, buildings, terrain and text
+  instead of drawing each game pixel as a block. The image is enlarged 2, 3 or 4 times with
+  the xBR pixel art scaler, then smoothly to the window size. It runs on several CPU cores and
+  takes about 1-2 ms per frame on an Apple M-series Mac. Dithered textures, such as the shadows
+  of buildings, get a slightly wavy look. When the window is not bigger than the game, the
+  sharp scaler is used instead.
 - **Wide view:** during play the game screen can be larger than 640x400, so more of the
   battlefield is visible. The sidebar moves to the right edge of the screen.
   - `GameWidth`/`GameHeight` set the size directly, from 640x400 up to 2560x1600.
@@ -94,6 +100,47 @@ Language=Turkish       ; English (default, from the game data) or Turkish
 - Text drawing skips character codes that the font has no glyph for. None of the game fonts
   has tables for all 256 codes, so such characters (for example in network chat) used to be
   read from past the end of the font.
+
+## Code updates
+
+- **SDL3:** the game can be built with SDL3 instead of SDL2, with `-DSDL3=ON`. The SDL3 backend
+  has the same display features (high-DPI, the sharp and xBR scalers, wide view, integer
+  scaling, the hardware and software cursor) and the same keyboard, mouse and gamepad handling.
+  The settings stay the same; SDL3 uses the same key codes as SDL2. SDL2 stays the default,
+  because the CI images and many Linux distributions do not have SDL3 yet. (On macOS,
+  Homebrew's SDL2 is already a compatibility layer that runs on SDL3.)
+- The xBR scaler gives opaque pixels. Before, their alpha byte was 0, which some window systems
+  can show as transparent.
+- The code is built as C++17. The `register` keyword, which C++17 no longer accepts, was
+  removed.
+- All compiled code (Red Alert, Tiberian Dawn, the common code, the tools and the remaster DLL
+  code) uses `snprintf`/`vsnprintf` instead of `sprintf`/`vsprintf`. The size is that of the
+  destination array, or the allocated size for buffers made with `new`. Text that does not fit
+  is cut short instead of being written past the end of the buffer, and the macOS compiler no
+  longer warns about `sprintf` (about 300 warnings). Calls in code that is never compiled
+  (`#if 0` blocks, the old Westwood Online code) were left unchanged.
+- The functions that build the INI lines of team types and triggers (Red Alert) and the
+  scenario file names (Tiberian Dawn) now take the size of the buffer.
+- Tiberian Dawn: the credits box of the network dialog holds 4 digits. Credits above 9999 (the
+  null-modem dialog allows 10000) are now limited to 9999. Before, the number was written one
+  byte past the end of the box's buffer.
+- Both games: save descriptions are handled more safely.
+  - Selecting a game in the Save dialog copied its list text, such as "(Allies) " plus the
+    description, into a 40 or 44 byte buffer without a limit. A 39-character description
+    already overflowed it in Red Alert. Now the "(...)" prefix is skipped first, and the
+    copy is limited and cut to the 39 characters that the edit box takes.
+  - The save list reads each save file's description more safely. A damaged save file whose
+    description is shorter than 2 characters, or has no end, no longer makes the game read or
+    write outside the description buffer. If the file cannot be read, the list gets an empty
+    description instead of leftover memory.
+  - Saving cuts the description to 40 characters, so that the CR/LF and the end bytes always
+    fit. In Tiberian Dawn, a description of 41 or more characters wrote the CTRL-Z byte one
+    byte past the buffer, and leftover stack bytes were written to the save file.
+  - The "Empty slot" and "(old)" list texts are copied with a size limit too, so a long
+    translation cannot overflow a list entry.
+- `strtrim` (common code) wrote one byte past the end of a string that held only whitespace.
+  Such a string now just becomes empty. This also protects the INI and line-reading code,
+  which use `strtrim` too.
 
 ## Development aids
 

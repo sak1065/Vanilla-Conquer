@@ -361,9 +361,9 @@ void Destroy_Connection(int id, int error)
     ------------------------------------------------------------------------*/
     txt[0] = '\0';
     if (error == 1) {
-        sprintf(txt, Text_String(TXT_CONNECTION_LOST), Ipx.Connection_Name(id));
+        snprintf(txt, sizeof(txt), Text_String(TXT_CONNECTION_LOST), Ipx.Connection_Name(id));
     } else if (error == 0) {
-        sprintf(txt, Text_String(TXT_LEFT_GAME), Ipx.Connection_Name(id));
+        snprintf(txt, sizeof(txt), Text_String(TXT_LEFT_GAME), Ipx.Connection_Name(id));
     }
 
     if (strlen(txt)) {
@@ -409,7 +409,7 @@ void Destroy_Connection(int id, int error)
     If we're the last player left, tell the user.
     ------------------------------------------------------------------------*/
     if (MPlayerCount == 1) {
-        sprintf(txt, "%s", Text_String(TXT_JUST_YOU_AND_ME));
+        snprintf(txt, sizeof(txt), "%s", Text_String(TXT_JUST_YOU_AND_ME));
         Messages.Add_Message(txt,
                              MPlayerTColors[MPlayerID_To_ColorIndex((unsigned char)id)],
                              TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW,
@@ -1184,7 +1184,7 @@ static int Net_Join_Dialog(void)
                     ............................................................*/
                     p = Text_String(TXT_SCENARIO_COLON);
                     if (ScenarioIdx != -1) {
-                        sprintf(txt, "%s %s", p, MPlayerScenarios[ScenarioIdx]);
+                        snprintf(txt, sizeof(txt), "%s %s", p, MPlayerScenarios[ScenarioIdx]);
 
                         Fancy_Text_Print(txt,
                                          d_dialog_cx,
@@ -1193,7 +1193,7 @@ static int Net_Join_Dialog(void)
                                          TBLACK,
                                          TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW | TPF_CENTER);
                     } else {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_NOT_FOUND));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_NOT_FOUND));
 
                         Fancy_Text_Print(txt,
                                          d_dialog_cx,
@@ -1207,7 +1207,7 @@ static int Net_Join_Dialog(void)
                     # of credits
                     ............................................................*/
                     p = Text_String(TXT_START_CREDITS_COLON);
-                    sprintf(txt, "%s %d", p, MPlayerCredits);
+                    snprintf(txt, sizeof(txt), "%s %d", p, MPlayerCredits);
                     Fancy_Text_Print(txt,
                                      d_dialog_cx,
                                      d_msg2_y,
@@ -1219,7 +1219,7 @@ static int Net_Join_Dialog(void)
                     Count & Level values
                     ............................................................*/
                     p = Text_String(TXT_COUNT);
-                    sprintf(txt, "%s %d", p, MPlayerUnitCount);
+                    snprintf(txt, sizeof(txt), "%s %d", p, MPlayerUnitCount);
                     Fancy_Text_Print(txt,
                                      d_dialog_x + (d_dialog_w / 4) - String_Pixel_Width(p),
                                      d_msg3_y,
@@ -1229,9 +1229,9 @@ static int Net_Join_Dialog(void)
 
                     p = Text_String(TXT_LEVEL);
                     if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                        sprintf(txt, "%s %d", p, BuildLevel);
+                        snprintf(txt, sizeof(txt), "%s %d", p, BuildLevel);
                     } else {
-                        sprintf(txt, "%s **", p);
+                        snprintf(txt, sizeof(txt), "%s **", p);
                     }
                     Fancy_Text_Print(txt,
                                      d_dialog_x + d_dialog_w - (d_dialog_w / 4) - String_Pixel_Width(p),
@@ -1245,9 +1245,9 @@ static int Net_Join_Dialog(void)
                     ............................................................*/
                     p = Text_String(TXT_BASES_COLON);
                     if (MPlayerBases) {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_ON));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_ON));
                     } else {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_OFF));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_OFF));
                     }
                     Fancy_Text_Print(txt,
                                      d_dialog_x + (d_dialog_w / 4) - String_Pixel_Width(p),
@@ -1261,9 +1261,9 @@ static int Net_Join_Dialog(void)
                     ............................................................*/
                     p = Text_String(TXT_TIBERIUM_COLON);
                     if (MPlayerTiberium) {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_ON));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_ON));
                     } else {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_OFF));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_OFF));
                     }
 
                     Fancy_Text_Print(txt,
@@ -1278,9 +1278,9 @@ static int Net_Join_Dialog(void)
                     ............................................................*/
                     p = Text_String(TXT_CRATES_COLON);
                     if (MPlayerGoodies) {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_ON));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_ON));
                     } else {
-                        sprintf(txt, "%s %s", p, Text_String(TXT_OFF));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_OFF));
                     }
 
                     Fancy_Text_Print(txt,
@@ -1295,13 +1295,13 @@ static int Net_Join_Dialog(void)
                     ............................................................*/
                     if (Special.IsCaptureTheFlag) {
                         p = Text_String(TXT_CAPTURE_THE_FLAG_COLON);
-                        sprintf(txt, "%s %s", p, Text_String(TXT_ON));
+                        snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_ON));
                     } else {
                         p = Text_String(TXT_AI_PLAYERS_COLON);
                         if (MPlayerGhosts) {
-                            sprintf(txt, "%s %s", p, Text_String(TXT_ON));
+                            snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_ON));
                         } else {
-                            sprintf(txt, "%s %s", p, Text_String(TXT_OFF));
+                            snprintf(txt, sizeof(txt), "%s %s", p, Text_String(TXT_OFF));
                         }
                     }
                     Fancy_Text_Print(txt,
@@ -1638,7 +1638,7 @@ static int Net_Join_Dialog(void)
                                     Ipx.Service();
                                 }
 
-                                sprintf(txt, Text_String(TXT_FROM), MPlayerName, GPacket.Message.Buf);
+                                snprintf(txt, sizeof(txt), Text_String(TXT_FROM), MPlayerName, GPacket.Message.Buf);
                                 Messages.Add_Message(txt,
                                                      MPlayerTColors[MPlayerColorIdx],
                                                      TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW,
@@ -1691,9 +1691,9 @@ static int Net_Join_Dialog(void)
 
                     item = new char[MPLAYER_NAME_MAX + 4];
                     if (MPlayerHouse == HOUSE_GOOD) {
-                        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
+                        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
                     } else {
-                        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
+                        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
                     }
                     playerlist.Add_Item(item, MPlayerTColors[MPlayerColorIdx]);
 
@@ -2301,9 +2301,9 @@ Get_Join_Responses(JoinStateType* joinstate, ListClass* gamelist, ColorListClass
                 if (Games[i]->Game.IsOpen != GPacket.GameInfo.IsOpen) {
                     item = (char*)gamelist->Get_Item(i);
                     if (GPacket.GameInfo.IsOpen) {
-                        sprintf(item, Text_String(TXT_THATGUYS_GAME), GPacket.Name);
+                        snprintf(item, MPLAYER_NAME_MAX + 9, Text_String(TXT_THATGUYS_GAME), GPacket.Name);
                     } else {
-                        sprintf(item, Text_String(TXT_THATGUYS_GAME_BRACKET), GPacket.Name);
+                        snprintf(item, MPLAYER_NAME_MAX + 9, Text_String(TXT_THATGUYS_GAME_BRACKET), GPacket.Name);
                     }
                     Games[i]->Game.IsOpen = GPacket.GameInfo.IsOpen;
                     gamelist->Flag_To_Redraw();
@@ -2339,9 +2339,9 @@ Get_Join_Responses(JoinStateType* joinstate, ListClass* gamelist, ColorListClass
             ..................................................................*/
             item = new char[MPLAYER_NAME_MAX + 9];
             if (GPacket.GameInfo.IsOpen) {
-                sprintf(item, Text_String(TXT_THATGUYS_GAME), GPacket.Name);
+                snprintf(item, MPLAYER_NAME_MAX + 9, Text_String(TXT_THATGUYS_GAME), GPacket.Name);
             } else {
-                sprintf(item, Text_String(TXT_THATGUYS_GAME_BRACKET), GPacket.Name);
+                snprintf(item, MPLAYER_NAME_MAX + 9, Text_String(TXT_THATGUYS_GAME_BRACKET), GPacket.Name);
             }
             gamelist->Add_Item(item);
 
@@ -2407,9 +2407,9 @@ Get_Join_Responses(JoinStateType* joinstate, ListClass* gamelist, ColorListClass
             ..................................................................*/
             item = new char[MPLAYER_NAME_MAX + 4];
             if (GPacket.PlayerInfo.House == HOUSE_GOOD) {
-                sprintf(item, "%s\t%s", GPacket.Name, Text_String(TXT_G_D_I));
+                snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", GPacket.Name, Text_String(TXT_G_D_I));
             } else {
-                sprintf(item, "%s\t%s", GPacket.Name, Text_String(TXT_N_O_D));
+                snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", GPacket.Name, Text_String(TXT_N_O_D));
             }
             playerlist->Add_Item(item, MPlayerTColors[who->Player.Color]);
 
@@ -2578,7 +2578,7 @@ Get_Join_Responses(JoinStateType* joinstate, ListClass* gamelist, ColorListClass
     NET_MESSAGE: Someone is sending us a message
     ------------------------------------------------------------------------*/
     else if (GPacket.Command == NET_MESSAGE) {
-        sprintf(txt, Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
+        snprintf(txt, sizeof(txt), Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
         magic_number = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 4));
         crc = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 2));
         color = MPlayerID_To_ColorIndex(GPacket.Message.ID);
@@ -3011,7 +3011,11 @@ static int Net_New_Dialog(void)
         ghostsbtn.Set_Text(TXT_CAPTURE_THE_FLAG);
     }
 
-    sprintf(credbuf, "%d", MPlayerCredits);
+    /*
+    ** The credits box holds 4 digits; the null-modem dialog allows up to 10000.
+    */
+    MPlayerCredits = Bound(MPlayerCredits, 0, 9999);
+    snprintf(credbuf, sizeof(credbuf), "%d", MPlayerCredits);
     credit_edt.Set_Text(credbuf, CREDITSBUF_MAX);
     old_cred = MPlayerCredits;
 
@@ -3063,9 +3067,9 @@ static int Net_New_Dialog(void)
     ------------------------------------------------------------------------*/
     item = new char[MPLAYER_NAME_MAX + 4];
     if (MPlayerHouse == HOUSE_GOOD) {
-        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
+        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
     } else {
-        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
+        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
     }
     playerlist.Add_Item(item, MPlayerTColors[MPlayerColorIdx]);
 
@@ -3104,7 +3108,7 @@ static int Net_New_Dialog(void)
                                  d_count_x + d_count_w + 2 * factor + 20,
                                  d_count_y + 12,
                                  0);
-            sprintf(txt, "%d", MPlayerUnitCount);
+            snprintf(txt, sizeof(txt), "%d", MPlayerUnitCount);
             Fancy_Text_Print(txt,
                              d_count_x + d_count_w + 2 * factor,
                              d_count_y,
@@ -3156,7 +3160,7 @@ static int Net_New_Dialog(void)
                                  TBLACK,
                                  TPF_NOSHADOW | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_RIGHT);
 
-                sprintf(txt, "%d", MPlayerUnitCount);
+                snprintf(txt, sizeof(txt), "%d", MPlayerUnitCount);
                 Fancy_Text_Print(txt,
                                  d_count_x + d_count_w + 2 * factor,
                                  d_count_y,
@@ -3172,9 +3176,9 @@ static int Net_New_Dialog(void)
                                  TPF_NOSHADOW | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_RIGHT);
 
                 if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                    sprintf(txt, "%d", BuildLevel);
+                    snprintf(txt, sizeof(txt), "%d", BuildLevel);
                 } else {
-                    sprintf(txt, "**");
+                    snprintf(txt, sizeof(txt), "**");
                 }
                 Fancy_Text_Print(txt,
                                  d_level_x + d_level_w + 2 * factor,
@@ -3271,7 +3275,7 @@ static int Net_New_Dialog(void)
                                  d_count_y + 6 * factor,
                                  BLACK);
 
-            sprintf(txt, "%d", MPlayerUnitCount);
+            snprintf(txt, sizeof(txt), "%d", MPlayerUnitCount);
             Fancy_Text_Print(txt,
                              d_count_x + d_count_w + 2 * factor,
                              d_count_y,
@@ -3299,9 +3303,9 @@ static int Net_New_Dialog(void)
                                  BLACK);
 
             if (BuildLevel <= MPLAYER_BUILD_LEVEL_MAX) {
-                sprintf(txt, "%d", BuildLevel);
+                snprintf(txt, sizeof(txt), "%d", BuildLevel);
             } else {
-                sprintf(txt, "**");
+                snprintf(txt, sizeof(txt), "**");
             }
             Fancy_Text_Print(txt,
                              d_level_x + d_level_w + 2 * factor,
@@ -3612,7 +3616,7 @@ static int Net_New_Dialog(void)
                     Add the message to our own list, since we're not in the player list
                     on this dialog.
                     ..................................................................*/
-                    sprintf(txt, Text_String(TXT_FROM), MPlayerName, GPacket.Message.Buf);
+                    snprintf(txt, sizeof(txt), Text_String(TXT_FROM), MPlayerName, GPacket.Message.Buf);
                     Messages.Add_Message(txt,
                                          MPlayerTColors[MPlayerColorIdx],
                                          TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW,
@@ -3635,7 +3639,7 @@ static int Net_New_Dialog(void)
             old_cred = Bound(atoi(credbuf), 0, 9999);
             MPlayerCredits = old_cred;
             transmit = 1;
-            sprintf(credbuf, "%d", MPlayerCredits);
+            snprintf(credbuf, sizeof(credbuf), "%d", MPlayerCredits);
             credit_edt.Set_Text(credbuf, CREDITSBUF_MAX);
         }
 
@@ -3936,9 +3940,9 @@ static JoinEventType Get_NewGame_Responses(ColorListClass* playerlist)
             ..................................................................*/
                 item = new char[MPLAYER_NAME_MAX + 4];
                 if (GPacket.PlayerInfo.House == HOUSE_GOOD) {
-                    sprintf(item, "%s\t%s", GPacket.Name, Text_String(TXT_G_D_I));
+                    snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", GPacket.Name, Text_String(TXT_G_D_I));
                 } else {
-                    sprintf(item, "%s\t%s", GPacket.Name, Text_String(TXT_N_O_D));
+                    snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", GPacket.Name, Text_String(TXT_N_O_D));
                 }
                 playerlist->Add_Item(item, MPlayerTColors[who->Player.Color]);
 
@@ -3992,7 +3996,7 @@ static JoinEventType Get_NewGame_Responses(ColorListClass* playerlist)
     NET_MESSAGE: Someone is sending us a message
     ------------------------------------------------------------------------*/
         else if (GPacket.Command == NET_MESSAGE) {
-            sprintf(txt, Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
+            snprintf(txt, sizeof(txt), Text_String(TXT_FROM), GPacket.Name, GPacket.Message.Buf);
             magic_number = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 4));
             crc = *((unsigned short*)(GPacket.Message.Buf + COMPAT_MESSAGE_LENGTH - 2));
             color = MPlayerID_To_ColorIndex(GPacket.Message.ID);
@@ -4074,11 +4078,11 @@ void Net_Reconnect_Dialog(int reconn, int fresh, int oldest_index, unsigned int 
         Fancy_Text_Print("", 0, 0, CC_GREEN, TBLACK, TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
         if (reconn) {
             id = Ipx.Connection_ID(oldest_index);
-            sprintf(buf1, Text_String(TXT_RECONNECTING_TO), Ipx.Connection_Name(id));
+            snprintf(buf1, sizeof(buf1), Text_String(TXT_RECONNECTING_TO), Ipx.Connection_Name(id));
         } else {
-            sprintf(buf1, "%s", Text_String(TXT_WAITING_FOR_CONNECTIONS));
+            snprintf(buf1, sizeof(buf1), "%s", Text_String(TXT_WAITING_FOR_CONNECTIONS));
         }
-        sprintf(buf2, Text_String(TXT_TIME_ALLOWED), timeval + 1);
+        snprintf(buf2, sizeof(buf2), Text_String(TXT_TIME_ALLOWED), timeval + 1);
         buf3 = Text_String(TXT_PRESS_ESC);
 
         w = MAX(String_Pixel_Width(buf1), String_Pixel_Width(buf2));
@@ -4123,7 +4127,7 @@ void Net_Reconnect_Dialog(int reconn, int fresh, int oldest_index, unsigned int 
         Hide_Mouse();
         Set_Logic_Page(SeenBuff);
 
-        sprintf(buf2, Text_String(TXT_TIME_ALLOWED), timeval + 1);
+        snprintf(buf2, sizeof(buf2), Text_String(TXT_TIME_ALLOWED), timeval + 1);
         int pixwidth = String_Pixel_Width(buf2);
         LogicPage->Fill_Rect(160 * factor - (pixwidth / 2) - 12,
                              y + (d_margin * 2) + d_txt6_h + d_margin,
@@ -4342,7 +4346,11 @@ static int Net_Fake_New_Dialog(void)
     ----------------------------- Various Inits ------------------------------
     */
 
-    sprintf(credbuf, "%d", MPlayerCredits);
+    /*
+    ** The credits box holds 4 digits; the null-modem dialog allows up to 10000.
+    */
+    MPlayerCredits = Bound(MPlayerCredits, 0, 9999);
+    snprintf(credbuf, sizeof(credbuf), "%d", MPlayerCredits);
     old_cred = MPlayerCredits;
 
     /*........................................................................
@@ -4375,9 +4383,9 @@ static int Net_Fake_New_Dialog(void)
     ------------------------------------------------------------------------*/
     item = new char[MPLAYER_NAME_MAX + 4];
     if (MPlayerHouse == HOUSE_GOOD) {
-        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
+        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
     } else {
-        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
+        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
     }
     playerlist.Add_Item(item, MPlayerTColors[MPlayerColorIdx]);
 
@@ -4396,7 +4404,7 @@ static int Net_Fake_New_Dialog(void)
     }
 
     char a_buffer[128];
-    sprintf(a_buffer, "Number of players:%d", Players.Count());
+    snprintf(a_buffer, sizeof(a_buffer), "Number of players:%d", Players.Count());
     CCDebugString(a_buffer);
 
 #ifdef VIRTUAL_SUBNET_SERVER
@@ -4677,7 +4685,10 @@ static int Net_Fake_New_Dialog(void)
         GPacket.ResponseTime.OneWay = MPlayerMaxAhead;
         for (i = 0; i < Players.Count(); i++) {
             char flopbuf[128];
-            sprintf(flopbuf, "Sending 'GO' packet to address %d\n", *((unsigned short*)&(Players[i]->Address)));
+            snprintf(flopbuf,
+                     sizeof(flopbuf),
+                     "Sending 'GO' packet to address %d\n",
+                     *((unsigned short*)&(Players[i]->Address)));
             CCDebugString(flopbuf);
 
             Ipx.Send_Global_Message(&GPacket, sizeof(GlobalPacketType), 1, &(Players[i]->Address));
@@ -4971,7 +4982,7 @@ static int Net_Fake_Join_Dialog(void)
     }
 
     char a_buffer[128];
-    sprintf(a_buffer, "C&C95 - Number of players:%d\n", Players.Count());
+    snprintf(a_buffer, sizeof(a_buffer), "C&C95 - Number of players:%d\n", Players.Count());
     CCDebugString(a_buffer);
 
     /*
@@ -5167,9 +5178,9 @@ static int Net_Fake_Join_Dialog(void)
 
                     item = new char[MPLAYER_NAME_MAX + 4];
                     if (MPlayerHouse == HOUSE_GOOD) {
-                        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
+                        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_G_D_I));
                     } else {
-                        sprintf(item, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
+                        snprintf(item, MPLAYER_NAME_MAX + 4, "%s\t%s", MPlayerName, Text_String(TXT_N_O_D));
                     }
                     playerlist.Add_Item(item, MPlayerTColors[MPlayerColorIdx]);
 

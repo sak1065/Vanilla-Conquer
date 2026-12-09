@@ -1295,7 +1295,7 @@ void Print_Statistics(int country, int xpos, int ypos)
                 Alloc_Object(new ScorePrintClass(NodStats[country].pop, newx, ypos, _greenpal));
                 break;
             case 1:
-                sprintf(_deststr, "%d%%", NodStats[country].expendable);
+                snprintf(_deststr, sizeof(_deststr), "%d%%", NodStats[country].expendable);
                 Alloc_Object(new ScorePrintClass(_deststr, newx, ypos, _greenpal));
                 break;
             case 2:
@@ -1308,7 +1308,7 @@ void Print_Statistics(int country, int xpos, int ypos)
 #ifdef FIX_ME_LATER
                 sprintf(_deststr, "%s %d%%", LowMedHiStr(NodStats[country].corruptible), NodStats[country].corruptible);
 #endif // FIX_ME_LATER
-                sprintf(_deststr, "%d%%", NodStats[country].corruptible);
+                snprintf(_deststr, sizeof(_deststr), "%d%%", NodStats[country].corruptible);
                 Alloc_Object(new ScorePrintClass(_deststr, newx, ypos, _greenpal));
                 break;
             case 5:
@@ -1321,7 +1321,7 @@ void Print_Statistics(int country, int xpos, int ypos)
                 Alloc_Object(new ScorePrintClass(_military[NodStats[country].military], newx, ypos, _greenpal));
                 break;
             case 8:
-                sprintf(_deststr, "%d%%", NodStats[country].probability);
+                snprintf(_deststr, sizeof(_deststr), "%d%%", NodStats[country].probability);
                 Alloc_Object(new ScorePrintClass(_deststr, newx, ypos, _greenpal));
                 break;
             }
