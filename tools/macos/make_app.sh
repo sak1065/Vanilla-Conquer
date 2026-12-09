@@ -25,7 +25,7 @@ for arg in "$@"; do
     esac
 done
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 WORK=$SRC/build-app
 BUILD=$WORK/build
 APP=$WORK/VanillaRA.app
@@ -58,7 +58,7 @@ cmake -S "$SRC" -B "$BUILD" ${GENERATOR[@]+"${GENERATOR[@]}"} -DCMAKE_BUILD_TYPE
     exit 1
 }
 cmake --build "$BUILD" --parallel > "$WORK/build.log" 2>&1 || {
-    grep -E "error|FAILED" "$WORK/build.log" | head -20 >&2
+    grep -E "error|FAILED" "$WORK/build.log" | head -20 >&2 || true
     echo "The build failed; see $WORK/build.log" >&2
     exit 1
 }
@@ -97,17 +97,43 @@ is_system_lib() {
     esac
 }
 
+# Runs a command and shows its output only if it fails. (install_name_tool and codesign
+# print warnings about the signatures that are expected here.)
+quiet() {
+    local out
+    if ! out=$("$@" 2>&1); then
+        echo "$out" >&2
+        echo "Failed: $*" >&2
+        return 1
+    fi
+}
+
 FRAMEWORKS=$APP/Contents/Frameworks
 mkdir -p "$FRAMEWORKS"
 for lib in $(otool -L "$EXE" | awk 'NR > 1 { print $1 }'); do
     if is_system_lib "$lib"; then
         continue
     fi
+    case $lib in
+    /*) ;;
+    *)
+        echo "The game links $lib; this script copies only libraries with a full path" >&2
+        exit 1
+        ;;
+    esac
     name=$(basename "$lib")
     cp -L "$lib" "$FRAMEWORKS/$name"
     chmod u+w "$FRAMEWORKS/$name"
-    install_name_tool -id "@executable_path/../Frameworks/$name" "$FRAMEWORKS/$name" 2> /dev/null
-    install_name_tool -change "$lib" "@executable_path/../Frameworks/$name" "$EXE" 2> /dev/null
+    quiet install_name_tool -id "@executable_path/../Frameworks/$name" "$FRAMEWORKS/$name"
+    quiet install_name_tool -change "$lib" "@executable_path/../Frameworks/$name" "$EXE"
+done
+
+#
+# Remove the search paths (such as /opt/homebrew/lib) that the build added, so that the game
+# cannot load libraries from outside the app through them.
+#
+for rpath in $(otool -l "$EXE" | awk '$1 == "cmd" && $2 == "LC_RPATH" { getline; getline; print $2 }'); do
+    quiet install_name_tool -delete_rpath "$rpath" "$EXE"
 done
 
 #
@@ -127,8 +153,8 @@ strip -Sx "$EXE"
 #
 # Changing the load paths breaks the signatures, so sign again (ad hoc, for this Mac).
 #
-codesign --force -s - "$FRAMEWORKS"/*.dylib 2> /dev/null
-codesign --force -s - "$APP" 2> /dev/null
+quiet codesign --force -s - "$FRAMEWORKS"/*.dylib
+quiet codesign --force -s - "$APP"
 codesign --verify --deep --strict "$APP"
 
 for dep in $(otool -L "$EXE" | awk 'NR > 1 { print $1 }'); do
