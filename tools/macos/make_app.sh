@@ -136,6 +136,16 @@ for rpath in $(otool -l "$EXE" | awk '$1 == "cmd" && $2 == "LC_RPATH" { getline;
     quiet install_name_tool -delete_rpath "$rpath" "$EXE"
 done
 
+# Check that none is left, in case otool printed them in a form the loop above did not read.
+# (The output is stored first, so that a failing otool stops the script.)
+load_commands=$(otool -l "$EXE")
+case $load_commands in
+*LC_RPATH*)
+    echo "The game still has search paths (LC_RPATH) that this script could not remove" >&2
+    exit 1
+    ;;
+esac
+
 #
 # The copied libraries must not need other libraries outside macOS.
 #
